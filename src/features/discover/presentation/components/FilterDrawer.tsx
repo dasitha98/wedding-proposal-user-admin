@@ -3,6 +3,7 @@
 import { GENDER_OPTIONS, MARITAL_STATUS_OPTIONS } from '../../../profile/domain/entities/ProfileEnums';
 import { Button, Checkbox, Chip, Select } from '../../../../shared/components';
 import { Modal } from '../../../../shared/components/Modal';
+import { RangeSlider } from '../../../../shared/components/RangeSlider';
 import {
   CASTES,
   COUNTRIES,
@@ -55,24 +56,13 @@ export function FilterDrawer({ open, onClose, draft, onChange, onApply, onReset 
           <h4 className="mb-2 text-sm font-semibold text-ink">
             Age range: {draft.ageRange[0]} – {draft.ageRange[1]}
           </h4>
-          <div className="flex items-center gap-3">
-            <input
-              type="range"
-              min={MIN_AGE}
-              max={draft.ageRange[1]}
-              value={draft.ageRange[0]}
-              onChange={(e) => onChange({ ...draft, ageRange: [Number(e.target.value), draft.ageRange[1]] })}
-              className="w-full accent-primary-dark"
-            />
-            <input
-              type="range"
-              min={draft.ageRange[0]}
-              max={MAX_AGE}
-              value={draft.ageRange[1]}
-              onChange={(e) => onChange({ ...draft, ageRange: [draft.ageRange[0], Number(e.target.value)] })}
-              className="w-full accent-primary-dark"
-            />
-          </div>
+          <RangeSlider
+            min={MIN_AGE}
+            max={MAX_AGE}
+            value={draft.ageRange}
+            onChange={(ageRange) => onChange({ ...draft, ageRange })}
+            ariaLabel={['Minimum age', 'Maximum age']}
+          />
         </section>
 
         <section>

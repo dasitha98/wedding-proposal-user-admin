@@ -18,7 +18,7 @@ function VerifyOtpContent() {
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(60);
 
-  const [verifyOtp, { isLoading }] = useVerifyPasswordResetOtpMutation();
+  const [verifyOtp, { isLoading, isSuccess }] = useVerifyPasswordResetOtpMutation();
   const [resendOtp, { isLoading: isResending }] = useRequestPasswordResetOtpMutation();
 
   useEffect(() => {
@@ -62,7 +62,7 @@ function VerifyOtpContent() {
 
         {error && <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger">{error}</p>}
 
-        <Button onClick={onSubmit} loading={isLoading} disabled={code.length < 6} fullWidth size="lg" className="mt-2">
+        <Button onClick={onSubmit} loading={isLoading || isSuccess} disabled={code.length < 6} fullWidth size="lg" className="mt-2">
           Verify code
         </Button>
 

@@ -117,6 +117,7 @@ function ProfileEditor({
   // save button can be disabled until there's actually something new to save.
   const [savedSnapshot, setSavedSnapshot] = useState(() => initDraftFromProfile(profile));
   const isDirty = JSON.stringify(draft) !== JSON.stringify(savedSnapshot);
+  const [isLeaving, setIsLeaving] = useState(false);
 
   const stepIndex = STEPS.findIndex((s) => s.value === step);
   const progress = computeProgress(draft);
@@ -127,6 +128,8 @@ function ProfileEditor({
     setSavedSnapshot(draft);
 
     if (isComplete) {
+      // Keep the save spinner up until the profile page takes over.
+      setIsLeaving(true);
       onSaved();
       return;
     }
@@ -240,7 +243,7 @@ function ProfileEditor({
           label={isComplete ? 'Save Changes' : 'Save Profile'}
           progress={progress}
           disabled={!isDirty}
-          loading={isSaving}
+          loading={isSaving || isLeaving}
           onClick={handleSave}
         />
       </div>

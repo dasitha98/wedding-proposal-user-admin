@@ -11,7 +11,9 @@ function getGoogleRedirectUri(): string {
 }
 
 export function useGoogleSignIn() {
-  const [start, { isLoading }] = useGoogleAuthStartMutation();
+  // `isSuccess` keeps the spinner up while the browser leaves for Google's consent screen.
+  const [start, { isLoading: isStarting, isSuccess }] = useGoogleAuthStartMutation();
+  const isLoading = isStarting || isSuccess;
   const [error, setError] = useState<string | null>(null);
 
   const startGoogleSignIn = async () => {

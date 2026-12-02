@@ -16,7 +16,7 @@ function ResetPasswordContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get('token') ?? '';
 
-  const [resetPassword, { isLoading }] = useResetPasswordMutation();
+  const [resetPassword, { isLoading, isSuccess }] = useResetPasswordMutation();
   const [formError, setFormError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
@@ -74,7 +74,7 @@ function ResetPasswordContent() {
 
         {formError && <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger">{formError}</p>}
 
-        <Button type="submit" loading={isLoading} fullWidth size="lg" className="mt-2">
+        <Button type="submit" loading={isLoading || isSuccess} fullWidth size="lg" className="mt-2">
           Reset password
         </Button>
       </form>

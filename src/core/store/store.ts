@@ -1,4 +1,4 @@
-import { configureStore } from '@reduxjs/toolkit';
+import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 
 import { adminApi } from '../../features/admin/data/api/adminApi';
 import { authApi } from '../../features/auth/data/api/authApi';
@@ -9,6 +9,17 @@ import { profileApi } from '../../features/profile/data/api/profileApi';
 import { usersApi } from '../../features/users/data/api/usersApi';
 
 export function makeStore() {
+  /** Discover results are viewer-specific (the backend excludes the signed-in user's own
+   * profile), so any cached page must be dropped whenever the signed-in user changes. */
+  const viewerChangeListener = createListenerMiddleware();
+  viewerChangeListener.startListening({
+    predicate: (_action, currentState, previousState) =>
+      (currentState as RootState).auth.user?.id !== (previousState as RootState).auth.user?.id,
+    effect: (_action, { dispatch }) => {
+      dispatch(discoverApi.util.resetApiState());
+    },
+  });
+
   return configureStore({
     reducer: {
       auth: authReducer,
@@ -20,7 +31,7 @@ export function makeStore() {
       [usersApi.reducerPath]: usersApi.reducer,
     },
     middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware().concat(
+      getDefaultMiddleware().prepend(viewerChangeListener.middleware).concat(
         authApi.middleware,
         profileApi.middleware,
         discoverApi.middleware,

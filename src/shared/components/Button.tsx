@@ -38,7 +38,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center rounded-full font-semibold transition-all duration-150',
+        'relative inline-flex items-center justify-center rounded-full font-semibold transition-all duration-150',
         'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-dark focus-visible:ring-offset-2',
         variantClasses[variant],
@@ -48,8 +48,19 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       )}
       {...props}
     >
-      {loading && <Loader2 className="animate-spin" size={16} />}
-      {children}
+      {loading ? (
+        <>
+          {/* Keep the content in the layout (invisible) so the button width doesn't jump */}
+          <span className="invisible inline-flex items-center justify-center gap-[inherit]" aria-hidden="true">
+            {children}
+          </span>
+          <span className="absolute inset-0 flex items-center justify-center">
+            <Loader2 className="animate-spin" size={16} />
+          </span>
+        </>
+      ) : (
+        children
+      )}
     </button>
   );
 });

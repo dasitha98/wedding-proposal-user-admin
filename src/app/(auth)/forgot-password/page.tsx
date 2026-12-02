@@ -14,7 +14,7 @@ import { Button, Input } from '../../../shared/components';
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
-  const [requestOtp, { isLoading }] = useRequestPasswordResetOtpMutation();
+  const [requestOtp, { isLoading, isSuccess }] = useRequestPasswordResetOtpMutation();
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
@@ -50,7 +50,7 @@ export default function ForgotPasswordPage() {
 
         {formError && <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger">{formError}</p>}
 
-        <Button type="submit" loading={isLoading} fullWidth size="lg" className="mt-2">
+        <Button type="submit" loading={isLoading || isSuccess} fullWidth size="lg" className="mt-2">
           Send reset code
         </Button>
       </form>

@@ -17,7 +17,7 @@ export default function EditAccountPage() {
   const { user } = useAuth();
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const [updateAccount, { isLoading }] = useUpdateAccountMutation();
+  const [updateAccount, { isLoading, isSuccess }] = useUpdateAccountMutation();
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
@@ -53,7 +53,7 @@ export default function EditAccountPage() {
 
           {formError && <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger">{formError}</p>}
 
-          <Button type="submit" loading={isLoading} fullWidth size="lg" className="mt-2">
+          <Button type="submit" loading={isLoading || isSuccess} fullWidth size="lg" className="mt-2">
             Save Changes
           </Button>
         </form>
