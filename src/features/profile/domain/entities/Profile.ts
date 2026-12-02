@@ -98,6 +98,9 @@ export interface Profile {
   verification: Verification;
   aboutMe?: string;
   isGold: boolean;
+  isOnline: boolean;
+  /** The viewer has blocked this profile (they can still open it to unblock). */
+  isBlocked: boolean;
 }
 
 export function getFullName(profile: Pick<Profile, 'firstName' | 'lastName'>): string {

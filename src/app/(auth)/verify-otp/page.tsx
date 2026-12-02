@@ -54,7 +54,9 @@ function VerifyOtpContent() {
     <AuthShell tagline="Almost there — verify your identity to continue.">
       <h2 className="font-display text-3xl font-semibold text-ink">Enter verification code</h2>
       <p className="mt-2 text-sm text-ink-muted">
-        We sent a 6-digit code to <span className="font-semibold text-ink">{email}</span>
+        {/* Neutral on purpose: the API no longer reveals whether an account exists for an email. */}
+        If an account exists for <span className="font-semibold text-ink">{email}</span>, we&apos;ve sent it a 6-digit code.
+        Check your spam folder if you don&apos;t see it.
       </p>
 
       <div className="mt-8 flex flex-col gap-4">

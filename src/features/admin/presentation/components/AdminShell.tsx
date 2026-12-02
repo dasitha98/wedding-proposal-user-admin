@@ -1,7 +1,9 @@
 'use client';
 
 import {
+  Flag,
   Heart,
+  History,
   Key,
   LayoutDashboard,
   LogOut,
@@ -28,7 +30,9 @@ const NAV_ITEMS = [
   { href: '/admin/profiles', label: 'Profiles', icon: UserSquare2 },
   { href: '/admin/requests', label: 'Connection Requests', icon: Heart },
   { href: '/admin/conversations', label: 'Conversations', icon: MessageCircle },
+  { href: '/admin/reports', label: 'Reports', icon: Flag },
   { href: '/admin/security', label: 'Security', icon: Key },
+  { href: '/admin/audit-log', label: 'Audit Log', icon: History },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {

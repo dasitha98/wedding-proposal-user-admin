@@ -6,5 +6,7 @@ export interface ConversationSummary {
   lastMessageText: string | null;
   lastMessageAt: string | null;
   isLastMessageMine: boolean;
+  /** Only meaningful when isLastMessageMine. */
+  isLastMessageRead: boolean;
   unreadCount: number;
 }

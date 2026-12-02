@@ -5,4 +5,15 @@ export interface Message {
   text: string;
   sender: MessageSender;
   sentAt: string;
+  /** For your own messages: whether the other person has read it (read ticks). */
+  isRead: boolean;
+}
+
+/** One page of a conversation, oldest message first. */
+export interface ConversationThread {
+  messages: Message[];
+  /** More, older messages exist before `messages[0]`. */
+  hasMore: boolean;
+  isOtherPartyOnline: boolean;
+  otherPartyLastActiveLabel: string;
 }

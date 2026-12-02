@@ -1,9 +1,9 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 
-import { baseQueryWithReauth, unwrapApiResponse } from '../../../../core/api/apiClient';
+import { baseQueryWithReauth, transformApiError, unwrapApiResponse, type ApiResponse } from '../../../../core/api/apiClient';
 import { toProfileSummary, type BackendProfileSummary } from '../../../../shared/types/ProfileSummary';
 import type { ConversationSummary } from '../../domain/entities/ConversationSummary';
-import type { Message } from '../../domain/entities/Message';
+import type { ConversationThread, Message } from '../../domain/entities/Message';
 
 interface BackendConversationSummary {
   profileId: string;
@@ -11,6 +11,7 @@ interface BackendConversationSummary {
   lastMessageText: string | null;
   lastMessageAt: string | null;
   isLastMessageMine: boolean;
+  isLastMessageRead: boolean;
   unreadCount: number;
 }
 
@@ -19,6 +20,27 @@ interface BackendMessage {
   text: string;
   senderUserId: string;
   sentAt: string;
+  isRead: boolean;
+}
+
+interface BackendConversationThread {
+  messages: BackendMessage[];
+  hasMore: boolean;
+  isOtherPartyOnline: boolean;
+  otherPartyLastActiveLabel: string;
+  otherPartyLastReadAt: string | null;
+}
+
+export const MESSAGE_PAGE_SIZE = 30;
+
+function toMessage(m: BackendMessage, currentUserId: string): Message {
+  return {
+    id: m.id,
+    text: m.text,
+    sender: m.senderUserId === currentUserId ? 'me' : 'them',
+    sentAt: m.sentAt,
+    isRead: m.isRead,
+  };
 }
 
 function toConversationSummary(response: BackendConversationSummary): ConversationSummary {
@@ -28,6 +50,7 @@ function toConversationSummary(response: BackendConversationSummary): Conversati
     lastMessageText: response.lastMessageText,
     lastMessageAt: response.lastMessageAt,
     isLastMessageMine: response.isLastMessageMine,
+    isLastMessageRead: response.isLastMessageRead,
     unreadCount: response.unreadCount,
   };
 }
@@ -39,26 +62,28 @@ export const messagesApi = createApi({
   endpoints: (builder) => ({
     getConversations: builder.query<ConversationSummary[], void>({
       query: () => '/messages/conversations',
-      transformResponse: (response: { success: boolean; data?: BackendConversationSummary[]; error?: string }) =>
+      transformResponse: (response: ApiResponse<BackendConversationSummary[]>) =>
         unwrapApiResponse(response).map(toConversationSummary),
       providesTags: ['Conversations'],
     }),
 
-    getConversation: builder.query<{ messages: Message[]; currentUserId: string }, { profileId: string; currentUserId: string }>({
-      query: ({ profileId }) => `/messages/conversations/${profileId}`,
-      transformResponse: (
-        response: { success: boolean; data?: BackendMessage[]; error?: string },
-        _meta,
-        { currentUserId }
-      ) => ({
-        currentUserId,
-        messages: unwrapApiResponse(response).map((m) => ({
-          id: m.id,
-          text: m.text,
-          sender: m.senderUserId === currentUserId ? ('me' as const) : ('them' as const),
-          sentAt: m.sentAt,
-        })),
+    /** The newest page without `before`; with `before` (a message id), the page of older
+     * messages before it. Older pages are fetched on demand by the chat page. */
+    getConversation: builder.query<ConversationThread, { profileId: string; currentUserId: string; before?: string }>({
+      query: ({ profileId, before }) => ({
+        url: `/messages/conversations/${profileId}`,
+        params: before ? { before, limit: MESSAGE_PAGE_SIZE } : { limit: MESSAGE_PAGE_SIZE },
       }),
+      transformResponse: (response: ApiResponse<BackendConversationThread>, _meta, { currentUserId }) => {
+        const thread = unwrapApiResponse(response);
+        return {
+          messages: thread.messages.map((m) => toMessage(m, currentUserId)),
+          hasMore: thread.hasMore,
+          isOtherPartyOnline: thread.isOtherPartyOnline,
+          otherPartyLastActiveLabel: thread.otherPartyLastActiveLabel,
+        };
+      },
+      transformErrorResponse: transformApiError,
       providesTags: (_result, _error, arg) => [{ type: 'Conversation', id: arg.profileId }],
     }),
 
@@ -68,18 +93,13 @@ export const messagesApi = createApi({
         method: 'POST',
         body: { text },
       }),
-      transformResponse: (response: { success: boolean; data?: BackendMessage; error?: string }, _meta, { currentUserId }) => {
-        const m = unwrapApiResponse(response);
-        return {
-          id: m.id,
-          text: m.text,
-          sender: m.senderUserId === currentUserId ? ('me' as const) : ('them' as const),
-          sentAt: m.sentAt,
-        };
-      },
+      transformResponse: (response: ApiResponse<BackendMessage>, _meta, { currentUserId }) =>
+        toMessage(unwrapApiResponse(response), currentUserId),
+      transformErrorResponse: transformApiError,
       invalidatesTags: (_result, _error, arg) => [{ type: 'Conversation', id: arg.profileId }, 'Conversations'],
     }),
   }),
 });
 
-export const { useGetConversationsQuery, useGetConversationQuery, useSendMessageMutation } = messagesApi;
+export const { useGetConversationsQuery, useGetConversationQuery, useLazyGetConversationQuery, useSendMessageMutation } =
+  messagesApi;

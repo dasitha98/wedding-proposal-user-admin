@@ -1,6 +1,6 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 
-import { baseQueryWithReauth, unwrapApiResponse, type ApiResponse } from '../../../../core/api/apiClient';
+import { baseQueryWithReauth, transformApiError, unwrapApiResponse, type ApiResponse } from '../../../../core/api/apiClient';
 
 export interface AdminPagedResponse<T> {
   items: T[];
@@ -236,6 +236,63 @@ export interface AdminOtp {
   type: 'PasswordReset' | 'EmailVerification';
 }
 
+export type AdminReportStatus = 'open' | 'resolved' | 'dismissed';
+export type AdminReportReason =
+  | 'fakeProfile'
+  | 'inappropriateContent'
+  | 'harassment'
+  | 'spam'
+  | 'scam'
+  | 'underage'
+  | 'other';
+
+export interface AdminReport {
+  id: string;
+  reporterUserId: string;
+  reporterName: string;
+  /** Null once that account has been deleted. */
+  reporterEmail: string | null;
+  reportedUserId: string;
+  reportedName: string;
+  reportedEmail: string | null;
+  reportedProfileId: string;
+  reportedAccountExists: boolean;
+  reportedIsLockedOut: boolean;
+  reportsAgainstUserCount: number;
+  reason: AdminReportReason;
+  details: string | null;
+  messageId: string | null;
+  messageText: string | null;
+  status: AdminReportStatus;
+  createdAt: string;
+  reviewedAt: string | null;
+  reviewedByName: string | null;
+  resolutionNote: string | null;
+}
+
+export interface AdminUpdateReportInput {
+  status: AdminReportStatus;
+  note?: string;
+  /** Also suspend the reported account (locks it and ends its sessions). */
+  suspendUser?: boolean;
+}
+
+export interface AdminAuditLog {
+  id: string;
+  actorUserId: string;
+  actorEmail: string;
+  /** "{Controller}.{Action}", e.g. "AdminUsers.Update". */
+  action: string;
+  httpMethod: string;
+  path: string;
+  entityId: string | null;
+  targetLabel: string | null;
+  /** Request body as JSON, passwords redacted. */
+  details: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+}
+
 interface ListParams {
   search?: string;
   page?: number;
@@ -267,6 +324,8 @@ export const adminApi = createApi({
     'AdminMessage',
     'AdminRefreshToken',
     'AdminOtp',
+    'AdminReport',
+    'AdminAuditLog',
   ],
   endpoints: (builder) => ({
     // Users
@@ -453,6 +512,43 @@ export const adminApi = createApi({
       transformResponse: voidResponse,
       invalidatesTags: [{ type: 'AdminOtp', id: 'EMAIL_VERIFICATION_LIST' }],
     }),
+
+    // Reports (moderation queue)
+    adminListReports: builder.query<AdminPagedResponse<AdminReport>, ListParams & { status?: AdminReportStatus }>({
+      query: ({ status, ...params }) => ({
+        url: '/admin/reports',
+        params: status ? { ...listQuery(params), status } : listQuery(params),
+      }),
+      transformResponse: unwrapApiResponse<AdminPagedResponse<AdminReport>>,
+      providesTags: [{ type: 'AdminReport', id: 'LIST' }],
+    }),
+    adminUpdateReport: builder.mutation<AdminReport, { id: string; input: AdminUpdateReportInput }>({
+      query: ({ id, input }) => ({ url: `/admin/reports/${id}`, method: 'PUT', body: input }),
+      transformResponse: unwrapApiResponse<AdminReport>,
+      transformErrorResponse: transformApiError,
+      // Suspending from a report changes the user list too.
+      invalidatesTags: [
+        { type: 'AdminReport', id: 'LIST' },
+        { type: 'AdminUser', id: 'LIST' },
+        { type: 'AdminAuditLog', id: 'LIST' },
+      ],
+    }),
+    adminDeleteReport: builder.mutation<void, string>({
+      query: (id) => ({ url: `/admin/reports/${id}`, method: 'DELETE' }),
+      transformResponse: voidResponse,
+      transformErrorResponse: transformApiError,
+      invalidatesTags: [
+        { type: 'AdminReport', id: 'LIST' },
+        { type: 'AdminAuditLog', id: 'LIST' },
+      ],
+    }),
+
+    // Audit log (read-only)
+    adminListAuditLogs: builder.query<AdminPagedResponse<AdminAuditLog>, ListParams>({
+      query: (params) => ({ url: '/admin/audit-logs', params: listQuery(params) }),
+      transformResponse: unwrapApiResponse<AdminPagedResponse<AdminAuditLog>>,
+      providesTags: [{ type: 'AdminAuditLog', id: 'LIST' }],
+    }),
   }),
 });
 
@@ -484,4 +580,8 @@ export const {
   useAdminDeletePasswordResetOtpMutation,
   useAdminListEmailVerificationOtpsQuery,
   useAdminDeleteEmailVerificationOtpMutation,
+  useAdminListReportsQuery,
+  useAdminUpdateReportMutation,
+  useAdminDeleteReportMutation,
+  useAdminListAuditLogsQuery,
 } = adminApi;

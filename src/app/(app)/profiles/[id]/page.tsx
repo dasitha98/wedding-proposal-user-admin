@@ -1,8 +1,12 @@
 'use client';
 
-import { MapPin } from 'lucide-react';
-import { use } from 'react';
+import { Ban, Flag, MapPin } from 'lucide-react';
+import { use, useState } from 'react';
 
+import { useAuth } from '../../../../features/auth/presentation/hooks/useAuth';
+import { BlockDialog } from '../../../../features/safety/presentation/components/BlockDialog';
+import { ReportDialog } from '../../../../features/safety/presentation/components/ReportDialog';
+import { Button } from '../../../../shared/components';
 import { useGetProfileQuery } from '../../../../features/profile/data/api/profileApi';
 import { getFullName } from '../../../../features/profile/domain/entities/Profile';
 import { ProfileActionBar } from '../../../../features/profile/presentation/components/ProfileActionBar';
@@ -14,6 +18,8 @@ import { Skeleton } from '../../../../shared/components/Skeleton';
 export default function ProfileDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data: profile, isLoading, error, refetch } = useGetProfileQuery(id);
+  const { isSignedIn } = useAuth();
+  const [dialog, setDialog] = useState<'report' | 'block' | null>(null);
 
   if (isLoading) {
     return (
@@ -41,11 +47,47 @@ export default function ProfileDetailPage({ params }: { params: Promise<{ id: st
             {getFullName(profile)}, {profile.age}
           </h1>
           <p className="mt-1 flex items-center gap-1 text-sm text-ink-muted">
-            <MapPin size={14} /> {profile.city} · Active {profile.lastActiveLabel}
+            <MapPin size={14} /> {profile.city} ·{' '}
+            {profile.isOnline && <span className="inline-block h-2 w-2 rounded-full bg-primary-dark" aria-hidden />}
+            {profile.lastActiveLabel}
           </p>
         </div>
-        <ProfileActionBar profile={profile} />
+        {profile.isBlocked ? (
+          <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-sunken p-4">
+            <Ban size={18} className="text-danger" />
+            <p className="flex-1 text-sm text-ink">You blocked {getFullName(profile)}.</p>
+            <Button size="sm" variant="secondary" onClick={() => setDialog('block')}>
+              Unblock
+            </Button>
+          </div>
+        ) : (
+          <ProfileActionBar profile={profile} />
+        )}
+        {isSignedIn && (
+          <div className="flex gap-4 text-sm">
+            <button onClick={() => setDialog('report')} className="flex items-center gap-1.5 text-ink-muted hover:text-ink">
+              <Flag size={14} /> Report
+            </button>
+            {!profile.isBlocked && (
+              <button onClick={() => setDialog('block')} className="flex items-center gap-1.5 text-ink-muted hover:text-danger">
+                <Ban size={14} /> Block
+              </button>
+            )}
+          </div>
+        )}
       </div>
+
+      {dialog === 'report' && (
+        <ReportDialog profileId={profile.id} profileName={getFullName(profile)} onClose={() => setDialog(null)} />
+      )}
+      {dialog === 'block' && (
+        <BlockDialog
+          profileId={profile.id}
+          profileName={getFullName(profile)}
+          isBlocked={profile.isBlocked}
+          onClose={() => setDialog(null)}
+        />
+      )}
 
       <ProfileDetailSections profile={profile} />
     </div>

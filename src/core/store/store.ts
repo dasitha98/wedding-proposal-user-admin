@@ -7,6 +7,7 @@ import { discoverApi } from '../../features/discover/data/api/discoverApi';
 import { messagesApi } from '../../features/messages/data/api/messagesApi';
 import { profileApi } from '../../features/profile/data/api/profileApi';
 import { usersApi } from '../../features/users/data/api/usersApi';
+import { safetyApi } from '../../features/safety/data/api/safetyApi';
 
 export function makeStore() {
   /** Discover results are viewer-specific (the backend excludes the signed-in user's own
@@ -29,6 +30,7 @@ export function makeStore() {
       [messagesApi.reducerPath]: messagesApi.reducer,
       [adminApi.reducerPath]: adminApi.reducer,
       [usersApi.reducerPath]: usersApi.reducer,
+      [safetyApi.reducerPath]: safetyApi.reducer,
     },
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware().prepend(viewerChangeListener.middleware).concat(
@@ -37,7 +39,8 @@ export function makeStore() {
         discoverApi.middleware,
         messagesApi.middleware,
         adminApi.middleware,
-        usersApi.middleware
+        usersApi.middleware,
+        safetyApi.middleware
       ),
   });
 }

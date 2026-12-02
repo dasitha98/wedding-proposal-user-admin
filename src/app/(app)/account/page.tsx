@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, KeyRound, Mail, Pencil, User } from 'lucide-react';
+import { Ban, ChevronRight, KeyRound, Mail, Pencil, Trash2, User } from 'lucide-react';
 import Link from 'next/link';
 
 import { getUserFullName } from '../../../features/auth/domain/entities/AuthUser';
@@ -12,6 +12,7 @@ import { Card } from '../../../shared/components/Card';
 const MENU_ITEMS = [
   { href: '/profile/edit', label: 'Edit Account', icon: User },
   { href: '/account/change-password', label: 'Change Password', icon: KeyRound },
+  { href: '/account/blocked', label: 'Blocked Profiles', icon: Ban },
 ];
 
 export default function AccountPage() {
@@ -55,6 +56,14 @@ export default function AccountPage() {
             <ChevronRight size={16} className="text-ink-faint" />
           </Link>
         ))}
+      </Card>
+
+      <Card className="overflow-hidden p-0">
+        <Link href="/account/delete" className="flex items-center gap-3 px-5 py-4 transition-colors hover:bg-danger-tint">
+          <Trash2 size={18} className="text-danger" />
+          <span className="flex-1 text-sm font-medium text-danger">Delete Account</span>
+          <ChevronRight size={16} className="text-ink-faint" />
+        </Link>
       </Card>
     </div>
   );
