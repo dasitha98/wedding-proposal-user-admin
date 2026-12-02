@@ -34,12 +34,15 @@ export function ProfileDetailSections({ profile }: { profile: Profile }) {
         {profile.managedBy && <InfoRow label="Profile Managed By" value={managedByLabel(profile.managedBy)} />}
       </Section>
 
-      <Section title="Education & Profession">
-        <InfoRow label="Education" value={educationStatusLabel(profile.education.qualification)} />
-        <InfoRow label="Status" value={qualificationStatusLabel(profile.education.qualificationStatus)} />
+      <Section title="Profession">
         <InfoRow label="Job Status" value={jobStatusLabel(profile.profession.jobStatus)} />
         <InfoRow label="Occupation" value={profile.profession.occupation} />
         <InfoRow label="Income Range" value={incomeRangeLabel(profile.profession.incomeRange)} />
+      </Section>
+
+      <Section title="Education">
+        <InfoRow label="Education" value={educationStatusLabel(profile.education.qualification)} />
+        <InfoRow label="Status" value={qualificationStatusLabel(profile.education.qualificationStatus)} />
       </Section>
 
       <Section title="Residency">

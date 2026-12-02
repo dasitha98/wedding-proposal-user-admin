@@ -27,14 +27,14 @@ export function CreateProfilePromptModal({ open, onClose, onCreateProfile }: Cre
         <UserPlus size={30} className="text-ink" />
       </div>
 
-      <h2 className="mt-6 font-display text-2xl font-semibold text-ink">Create your profile first</h2>
+      <h2 className="mt-6 font-display text-2xl font-semibold text-ink">Update your profile first</h2>
       <p className="mt-2 text-sm text-ink-muted">
         You need to finish setting up your own profile before you can view profiles, use filters, or do anything else here.
       </p>
 
       <div className="mt-6 flex flex-col gap-3">
         <Button fullWidth size="lg" onClick={onCreateProfile}>
-          Create profile
+          Update profile
         </Button>
       </div>
     </Modal>

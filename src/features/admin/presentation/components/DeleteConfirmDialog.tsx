@@ -23,11 +23,12 @@ export function DeleteConfirmDialog({ title, message, confirmLabel, onDelete, on
     setError(null);
     try {
       await onDelete();
+      // Leave the spinner on: the caller closes the dialog or navigates away, and resetting it
+      // here would briefly flash the confirm button again before that happens.
       onDone();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'This action could not be completed.');
-    } finally {
       setIsLoading(false);
+      setError(err instanceof Error ? err.message : 'This action could not be completed.');
     }
   };
 

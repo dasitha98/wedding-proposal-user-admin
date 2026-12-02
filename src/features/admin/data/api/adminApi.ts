@@ -292,6 +292,16 @@ export const adminApi = createApi({
       query: ({ id, input }) => ({ url: `/admin/users/${id}`, method: 'PUT', body: input }),
       transformResponse: unwrapApiResponse<AdminUser>,
       invalidatesTags: (_r, _e, { id }) => [{ type: 'AdminUser', id }, { type: 'AdminUser', id: 'LIST' }],
+      // Write the saved user into the cache right away so the form doesn't flash its old state
+      // between the save spinner stopping and the invalidated query refetching.
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(adminApi.util.upsertQueryData('adminGetUser', id, data));
+        } catch {
+          // Errors are surfaced by the caller.
+        }
+      },
     }),
     adminDeleteUser: builder.mutation<void, string>({
       query: (id) => ({ url: `/admin/users/${id}`, method: 'DELETE' }),
@@ -329,6 +339,14 @@ export const adminApi = createApi({
       query: ({ id, input }) => ({ url: `/admin/profiles/${id}`, method: 'PUT', body: input }),
       transformResponse: unwrapApiResponse<AdminProfileDetail>,
       invalidatesTags: (_r, _e, { id }) => [{ type: 'AdminProfile', id }, { type: 'AdminProfile', id: 'LIST' }],
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(adminApi.util.upsertQueryData('adminGetProfile', id, data));
+        } catch {
+          // Errors are surfaced by the caller.
+        }
+      },
     }),
     adminDeleteProfile: builder.mutation<void, string>({
       query: (id) => ({ url: `/admin/profiles/${id}`, method: 'DELETE' }),
@@ -339,6 +357,18 @@ export const adminApi = createApi({
       query: ({ profileId, photoId }) => ({ url: `/admin/profiles/${profileId}/photos/${photoId}`, method: 'DELETE' }),
       transformResponse: voidResponse,
       invalidatesTags: (_r, _e, { profileId }) => [{ type: 'AdminProfile', id: profileId }],
+      async onQueryStarted({ profileId, photoId }, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          dispatch(
+            adminApi.util.updateQueryData('adminGetProfile', profileId, (draft) => {
+              draft.photos = draft.photos.filter((p) => p.id !== photoId);
+            })
+          );
+        } catch {
+          // Errors are surfaced by the caller.
+        }
+      },
     }),
 
     // Connection requests

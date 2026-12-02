@@ -13,7 +13,7 @@ import { Card } from '../../../../shared/components/Card';
 
 export default function ChangePasswordPage() {
   const router = useRouter();
-  const [changePassword, { isLoading }] = useChangePasswordMutation();
+  const [changePassword, { isLoading, isSuccess }] = useChangePasswordMutation();
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
@@ -49,7 +49,7 @@ export default function ChangePasswordPage() {
 
           {formError && <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger">{formError}</p>}
 
-          <Button type="submit" loading={isLoading} fullWidth size="lg" className="mt-2">
+          <Button type="submit" loading={isLoading || isSuccess} fullWidth size="lg" className="mt-2">
             Update Password
           </Button>
         </form>

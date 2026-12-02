@@ -81,8 +81,14 @@ export function PhotosStep({ photos, onChange }: PhotosStepProps) {
               isLoading && 'opacity-50'
             )}
           >
-            {isLoading ? <Loader2 size={22} className="animate-spin" /> : <Plus size={22} />}
-            <span className="text-xs font-medium">{isLoading ? 'Uploading...' : 'Add photo'}</span>
+            {isLoading ? (
+              <Loader2 size={22} className="animate-spin" />
+            ) : (
+              <>
+                <Plus size={22} />
+                <span className="text-xs font-medium">Add photo</span>
+              </>
+            )}
           </button>
         )}
       </div>

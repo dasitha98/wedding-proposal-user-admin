@@ -33,6 +33,60 @@ function toProfile(response: BackendProfile): Profile {
   };
 }
 
+type MutationLifecycle<T> = {
+  dispatch: (action: unknown) => unknown;
+  queryFulfilled: Promise<{ data: T }>;
+};
+
+/** Writes the profile a mutation returned straight into the cached profile detail, so the UI
+ * switches to its new state the moment the spinner stops — instead of briefly flashing the old
+ * button state while the invalidated query refetches. */
+async function syncProfileFromMutation(id: string, { dispatch, queryFulfilled }: MutationLifecycle<Profile>) {
+  try {
+    const { data } = await queryFulfilled;
+    dispatch(profileApi.util.upsertQueryData('getProfile', id, data));
+  } catch {
+    // Errors are surfaced by the caller.
+  }
+}
+
+/** Accept/decline: swap the answered request in the cached received list for the one the
+ * server returned, so its status (and buttons) change together with the spinner. */
+async function syncReceivedRequest(
+  requestId: string,
+  { dispatch, queryFulfilled }: MutationLifecycle<ConnectionRequest>
+) {
+  try {
+    const { data } = await queryFulfilled;
+    dispatch(
+      profileApi.util.updateQueryData('getReceivedRequests', undefined, (draft) =>
+        draft.map((r) => (r.id === requestId ? data : r))
+      )
+    );
+  } catch {
+    // Errors are surfaced by the caller.
+  }
+}
+
+/** Cancel: a fresh request is deleted server-side (relationship becomes "none"), but a resend
+ * of an earlier-declined one goes back to "declined" — mirror whichever happened. */
+async function syncCancelledSentRequest(profileId: string, { dispatch, queryFulfilled }: MutationLifecycle<Profile>) {
+  try {
+    const { data } = await queryFulfilled;
+    const status = data.relationshipStatus;
+    dispatch(
+      profileApi.util.updateQueryData('getSentRequests', undefined, (draft) => {
+        if (status === 'none') return draft.filter((r) => r.profile.id !== profileId);
+        for (const r of draft) {
+          if (r.profile.id === profileId && (status === 'declined' || status === 'blocked')) r.status = status;
+        }
+      })
+    );
+  } catch {
+    // Errors are surfaced by the caller.
+  }
+}
+
 export const profileApi = createApi({
   reducerPath: 'profileApi',
   baseQuery: baseQueryWithReauth,
@@ -57,6 +111,14 @@ export const profileApi = createApi({
       transformResponse: (response: { success: boolean; data?: BackendProfile; error?: string }) =>
         toProfile(unwrapApiResponse(response)),
       invalidatesTags: ['MyProfile'],
+      async onQueryStarted(_input, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(profileApi.util.upsertQueryData('getMyProfile', undefined, data));
+        } catch {
+          // Errors are surfaced by the caller.
+        }
+      },
     }),
 
     uploadPhoto: builder.mutation<{ uri: string }, File>({
@@ -77,6 +139,7 @@ export const profileApi = createApi({
       transformResponse: (response: { success: boolean; data?: BackendProfile; error?: string }) =>
         toProfile(unwrapApiResponse(response)),
       invalidatesTags: (_result, _error, id) => [{ type: 'Profile', id }, 'SentRequests'],
+      onQueryStarted: (id, api) => syncProfileFromMutation(id, api),
     }),
 
     cancelRequest: builder.mutation<Profile, string>({
@@ -84,6 +147,12 @@ export const profileApi = createApi({
       transformResponse: (response: { success: boolean; data?: BackendProfile; error?: string }) =>
         toProfile(unwrapApiResponse(response)),
       invalidatesTags: (_result, _error, id) => [{ type: 'Profile', id }, 'SentRequests'],
+      onQueryStarted: async (id, api) => {
+        await Promise.all([
+          syncProfileFromMutation(id, api),
+          syncCancelledSentRequest(id, api),
+        ]);
+      },
     }),
 
     toggleFavourite: builder.mutation<Profile, string>({
@@ -91,6 +160,7 @@ export const profileApi = createApi({
       transformResponse: (response: { success: boolean; data?: BackendProfile; error?: string }) =>
         toProfile(unwrapApiResponse(response)),
       invalidatesTags: (_result, _error, id) => [{ type: 'Profile', id }, 'Favourites'],
+      onQueryStarted: (id, api) => syncProfileFromMutation(id, api),
     }),
 
     getFavourites: builder.query<ProfileSummary[], void>({
@@ -118,14 +188,26 @@ export const profileApi = createApi({
       query: (requestId) => ({ url: `/profiles/requests/${requestId}/accept`, method: 'POST' }),
       transformResponse: (response: { success: boolean; data?: ConnectionRequestResponse; error?: string }) =>
         toConnectionRequest(unwrapApiResponse(response)),
-      invalidatesTags: ['ReceivedRequests', 'SentRequests'],
+      // The other profile's relationship status changes too (e.g. to "connected").
+      invalidatesTags: (result) => [
+        'ReceivedRequests',
+        'SentRequests',
+        ...(result ? [{ type: 'Profile' as const, id: result.profile.id }] : []),
+      ],
+      onQueryStarted: (requestId, api) => syncReceivedRequest(requestId, api),
     }),
 
     declineRequest: builder.mutation<ConnectionRequest, string>({
       query: (requestId) => ({ url: `/profiles/requests/${requestId}/decline`, method: 'POST' }),
       transformResponse: (response: { success: boolean; data?: ConnectionRequestResponse; error?: string }) =>
         toConnectionRequest(unwrapApiResponse(response)),
-      invalidatesTags: ['ReceivedRequests', 'SentRequests'],
+      // The other profile's relationship status changes too (e.g. to "connected").
+      invalidatesTags: (result) => [
+        'ReceivedRequests',
+        'SentRequests',
+        ...(result ? [{ type: 'Profile' as const, id: result.profile.id }] : []),
+      ],
+      onQueryStarted: (requestId, api) => syncReceivedRequest(requestId, api),
     }),
   }),
 });

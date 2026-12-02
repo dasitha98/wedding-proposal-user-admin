@@ -25,6 +25,16 @@ export function ProfileActionBar({ profile }: { profile: Profile }) {
           <Send size={16} /> Send Request
         </Button>
       )}
+      {profile.relationshipStatus === 'declined' && (
+        // Either they declined us (two re-requests are allowed; a third decline blocks it) or we
+        // declined them and changed our mind (the backend then completes the match).
+        <Button loading={isSending} onClick={() => requireAuth(() => requireProfile(() => sendRequest(profile.id)))}>
+          <Send size={16} /> Send Request
+        </Button>
+      )}
+      {profile.relationshipStatus === 'blocked' && (
+        <p className="text-sm text-ink-muted">This profile has declined your requests.</p>
+      )}
       {profile.relationshipStatus === 'sent' && (
         <Button variant="secondary" loading={isCancelling} onClick={() => cancelRequest(profile.id)}>
           <X size={16} /> Cancel Request
