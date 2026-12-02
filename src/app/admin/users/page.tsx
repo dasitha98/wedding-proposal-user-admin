@@ -296,11 +296,8 @@ function UserWizard({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  const [accountFirstName, setAccountFirstName] = useState(user.firstName);
-  const [accountLastName, setAccountLastName] = useState(user.lastName);
   const [emailConfirmed, setEmailConfirmed] = useState(user.emailConfirmed);
   const [isLockedOut, setIsLockedOut] = useState(user.isLockedOut);
-  const [roles, setRoles] = useState<string[]>(user.roles);
 
   const [firstName, setFirstName] = useState(profile?.firstName ?? user.firstName);
   const [lastName, setLastName] = useState(profile?.lastName ?? user.lastName);
@@ -368,9 +365,20 @@ function UserWizard({
     }
 
     try {
+      // The dialog has one name field (Basic info). For a self-managed profile that name is the
+      // account holder's own, so the account name follows it — same rule as the backend's
+      // self-service sync. For a parent/guardian-managed profile the account belongs to
+      // someone else, so its name is left as is. Roles aren't edited here; omitting them
+      // leaves them unchanged.
+      const syncAccountName = managedBy === 'self';
       await updateUser({
         id: user.id,
-        input: { firstName: accountFirstName, lastName: accountLastName, emailConfirmed, isLockedOut, roles },
+        input: {
+          firstName: syncAccountName ? firstName.trim() : user.firstName,
+          lastName: syncAccountName ? lastName.trim() : user.lastName,
+          emailConfirmed,
+          isLockedOut,
+        },
       }).unwrap();
 
       let currentProfileId = profileId;

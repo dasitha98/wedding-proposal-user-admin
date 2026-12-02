@@ -4,6 +4,9 @@ import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { useAppDispatch } from '../../../../core/store/hooks';
+import { useAuth } from '../../../../features/auth/presentation/hooks/useAuth';
+import { userUpdated } from '../../../../features/auth/presentation/state/authSlice';
 import { SRI_LANKA } from '../../../../features/discover/domain/entities/FilterOptions';
 import { useGetMyProfileQuery, useUpdateMyProfileMutation } from '../../../../features/profile/data/api/profileApi';
 import { isProfileCreated, type UpdateProfileInput } from '../../../../features/profile/domain/entities/Profile';
@@ -113,6 +116,8 @@ function ProfileEditor({
   const [step, setStep] = useState('basic');
   const { draft, update, updateNested, setPhotos } = useProfileDraft(profile);
   const [updateProfile, { isLoading: isSaving }] = useUpdateMyProfileMutation();
+  const { user } = useAuth();
+  const dispatch = useAppDispatch();
   // Snapshot of the last-saved (or just-loaded) draft, used to detect unsaved edits so the
   // save button can be disabled until there's actually something new to save.
   const [savedSnapshot, setSavedSnapshot] = useState(() => initDraftFromProfile(profile));
@@ -124,8 +129,18 @@ function ProfileEditor({
   const isComplete = progress >= 1;
 
   const handleSave = async () => {
-    await updateProfile(draft).unwrap();
+    const saved = await updateProfile(draft).unwrap();
     setSavedSnapshot(draft);
+
+    // The backend copies a self-managed profile's name onto the account; mirror it in the
+    // signed-in user so the header/account screens show the new name straight away.
+    if (
+      user &&
+      (saved.managedBy === null || saved.managedBy === 'self') &&
+      (user.firstName !== saved.firstName || user.lastName !== saved.lastName)
+    ) {
+      dispatch(userUpdated({ ...user, firstName: saved.firstName, lastName: saved.lastName }));
+    }
 
     if (isComplete) {
       // Keep the save spinner up until the profile page takes over.

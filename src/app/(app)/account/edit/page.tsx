@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { useUpdateAccountMutation } from '../../../../features/auth/data/api/authApi';
+import { profileApi } from '../../../../features/profile/data/api/profileApi';
 import { useAuth } from '../../../../features/auth/presentation/hooks/useAuth';
 import { userUpdated } from '../../../../features/auth/presentation/state/authSlice';
 import { editAccountSchema, type EditAccountFormValues } from '../../../../features/auth/presentation/validation/authSchemas';
@@ -34,6 +35,8 @@ export default function EditAccountPage() {
     try {
       const updated = await updateAccount(values).unwrap();
       dispatch(userUpdated(updated));
+      // The backend copies the new name onto a self-managed profile, so drop cached profiles.
+      dispatch(profileApi.util.invalidateTags(['MyProfile', 'Profile']));
       router.push('/account');
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'We could not update your account. Please try again.');
