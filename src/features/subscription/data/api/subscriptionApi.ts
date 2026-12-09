@@ -7,6 +7,7 @@ import type {
   Payment,
   PaymentMethod,
   PaymentMethodOption,
+  Promotion,
   SubscriptionPlan,
 } from '../../domain/entities/Payment';
 
@@ -17,7 +18,7 @@ import type {
 export const subscriptionApi = createApi({
   reducerPath: 'subscriptionApi',
   baseQuery: baseQueryWithReauth,
-  tagTypes: ['MySubscription', 'MyPayments'],
+  tagTypes: ['MySubscription', 'MyPayments', 'Promotion'],
   endpoints: (builder) => ({
     getPlans: builder.query<SubscriptionPlan[], void>({
       query: () => '/subscriptions/plans',
@@ -27,6 +28,28 @@ export const subscriptionApi = createApi({
     getPaymentMethods: builder.query<PaymentMethodOption[], void>({
       query: () => '/subscriptions/payment-methods',
       transformResponse: unwrapApiResponse<PaymentMethodOption[]>,
+    }),
+
+    getPromotion: builder.query<Promotion, void>({
+      query: () => '/subscriptions/promotion',
+      transformResponse: unwrapApiResponse<Promotion>,
+      providesTags: ['Promotion'],
+    }),
+
+    /** Claims the free-Gold promotion; returns the member's updated membership. */
+    claimPromotion: builder.mutation<MySubscription, void>({
+      query: () => ({ url: '/subscriptions/promotion/claim', method: 'POST' }),
+      transformResponse: unwrapApiResponse<MySubscription>,
+      transformErrorResponse: transformApiError,
+      invalidatesTags: ['MyPayments', 'Promotion'],
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(subscriptionApi.util.upsertQueryData('getMySubscription', undefined, data));
+        } catch {
+          // The caller shows the error.
+        }
+      },
     }),
 
     getMySubscription: builder.query<MySubscription, void>({
@@ -71,6 +94,8 @@ export const subscriptionApi = createApi({
 export const {
   useGetPlansQuery,
   useGetPaymentMethodsQuery,
+  useGetPromotionQuery,
+  useClaimPromotionMutation,
   useGetMySubscriptionQuery,
   useGetMyPaymentsQuery,
   useCheckoutMutation,

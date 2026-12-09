@@ -16,7 +16,7 @@ interface BankTransferStepProps {
   onCancel: () => void;
 }
 
-/** Step 1: transfer to our account quoting the reference. Step 2: upload the slip. */
+/** Step 1: transfer to our account. Step 2: upload the slip. */
 export function BankTransferStep({
   payment,
   bankOption,
@@ -34,17 +34,11 @@ export function BankTransferStep({
       <div className="rounded-2xl bg-linear-to-br from-primary-light to-primary p-5 text-center shadow-glow">
         <p className="text-xs font-semibold tracking-widest text-ink/60 uppercase">Amount to pay</p>
         <p className="font-display text-4xl font-bold text-ink">{formatMoney(payment.amount, payment.currency)}</p>
-        <div className="mx-auto mt-3 max-w-sm rounded-xl bg-white/70 px-4 text-left">
-          <CopyField label="Payment reference" value={payment.orderReference} emphasize tone="light" />
-        </div>
       </div>
 
       <section className="flex flex-col gap-3">
         <StepHeading number={1} title="Transfer the amount" />
-        <p className="text-sm text-ink-muted">
-          Send the exact amount to the account below and write <strong className="text-ink">{payment.orderReference}</strong> as
-          the reference, so we can match your payment.
-        </p>
+        <p className="text-sm text-ink-muted">Send the exact amount to the account below.</p>
         <div className="rounded-2xl bg-linear-to-br from-[#1e1e1e] to-black px-5 py-3">
           <p className="flex items-center gap-2 border-b border-white/15 pb-2 text-sm font-semibold text-primary">
             <Building2 size={16} /> {account?.bankName ?? 'Bank transfer'}

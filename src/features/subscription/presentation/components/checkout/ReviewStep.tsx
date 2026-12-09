@@ -66,10 +66,9 @@ export function ReviewStep({ payment, isRefreshing, onRefresh, onReplaceSlip, on
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-ink-muted">Payment reference</p>
-          <p className="font-mono text-lg font-bold tracking-wider text-ink">{payment.orderReference}</p>
+          <p className="text-lg font-bold text-ink">{formatMoney(payment.amount, payment.currency)}</p>
           <p className="text-xs text-ink-muted">
-            {formatMoney(payment.amount, payment.currency)} · Gold {payment.months} {payment.months === 1 ? 'month' : 'months'}
+            Gold {payment.months} {payment.months === 1 ? 'month' : 'months'}
           </p>
         </div>
         {payment.slipUrl && (

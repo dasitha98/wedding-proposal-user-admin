@@ -1,8 +1,10 @@
 'use client';
 
-import { CheckCircle2, Gem, Images, MailOpen, MessagesSquare, Phone, Sparkles, X, type LucideIcon } from 'lucide-react';
+import { CheckCircle2, Gem, Gift, Images, MailOpen, MessagesSquare, Phone, Sparkles, X, type LucideIcon } from 'lucide-react';
 
 import { Button, Modal } from '../../../../shared/components';
+import { useGetPromotionQuery } from '../../data/api/subscriptionApi';
+import { claimable, formatOfferDate } from '../../domain/entities/Payment';
 
 /** Where the pop-up was opened from. It picks the headline; the benefits stay the same. */
 export type SubscriptionPromptReason = 'requestSent' | 'lockedContent' | 'messaging';
@@ -43,6 +45,7 @@ interface SubscriptionPromoModalProps {
  */
 export function SubscriptionPromoModal({ reason, onSubscribe, onClose }: SubscriptionPromoModalProps) {
   const copy = COPY[reason];
+  const promotion = claimable(useGetPromotionQuery().data);
 
   return (
     <Modal open onClose={onClose} className="max-w-md overflow-hidden p-0">
@@ -67,6 +70,12 @@ export function SubscriptionPromoModal({ reason, onSubscribe, onClose }: Subscri
         </div>
         <h2 className="mt-4 font-display text-2xl font-semibold">{copy.title}</h2>
         <p className="mt-1.5 text-sm text-white/75">{copy.subtitle}</p>
+
+        {promotion && (
+          <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-linear-to-r from-primary-light to-primary px-3.5 py-1.5 text-xs font-extrabold text-ink">
+            <Gift size={14} /> Limited offer · Gold is free until {formatOfferDate(promotion.endsAt)}
+          </p>
+        )}
       </div>
 
       <ul className="flex flex-col gap-3 px-6 py-5">
@@ -82,7 +91,15 @@ export function SubscriptionPromoModal({ reason, onSubscribe, onClose }: Subscri
 
       <div className="flex flex-col items-center gap-2 border-t border-border px-6 py-4">
         <Button fullWidth onClick={onSubscribe}>
-          <Gem size={16} /> Subscribe Now
+          {promotion ? (
+            <>
+              <Gift size={16} /> Get Gold free
+            </>
+          ) : (
+            <>
+              <Gem size={16} /> Subscribe Now
+            </>
+          )}
         </Button>
         <button onClick={onClose} className="px-3 py-1.5 text-sm font-medium text-ink-muted hover:text-ink">
           Maybe later

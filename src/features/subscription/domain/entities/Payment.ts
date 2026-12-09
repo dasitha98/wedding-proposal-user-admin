@@ -72,6 +72,34 @@ export interface MySubscription {
   pendingPayment: Payment | null;
 }
 
+/** The free-Gold launch promotion. */
+export interface Promotion {
+  isActive: boolean;
+  /** When every promotional Gold period ends (ISO, UTC). */
+  endsAt: string | null;
+  isClaimed: boolean;
+  /** Whether to offer the claim button to this member. */
+  canClaim: boolean;
+}
+
+/** An offer whose button should be shown, narrowed so its end date is known. */
+export type ClaimablePromotion = Promotion & { endsAt: string };
+
+export function claimable(promotion: Promotion | undefined): ClaimablePromotion | null {
+  return promotion?.isActive && promotion.canClaim && promotion.endsAt ? { ...promotion, endsAt: promotion.endsAt } : null;
+}
+
+/** "1 April 2027". The offer's date is midnight UTC, so it is read as a calendar date (not
+ * converted to local time, which would show 31 March west of UTC). */
+export function formatOfferDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** Whole days from now until the given moment, at least 1. */
+export function daysUntil(iso: string, now: number = Date.now()): number {
+  return Math.max(1, Math.ceil((Date.parse(iso) - now) / 86_400_000));
+}
+
 export interface CheckoutResult {
   payment: Payment;
   /** A hosted card page to open (card gateways). */

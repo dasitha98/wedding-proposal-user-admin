@@ -14,7 +14,7 @@ const STAGE_OF: Partial<Record<CheckoutStep, number>> = { plan: 0, method: 1, ba
 
 interface CheckoutAsideProps {
   step: CheckoutStep;
-  summary: { months: number; amount: number; currency: string; reference?: string } | null;
+  summary: { months: number; amount: number; currency: string } | null;
 }
 
 /** The dark Gold panel beside checkout: where the member is in the flow and what they're buying. */
@@ -66,11 +66,6 @@ export function CheckoutAside({ step, summary }: CheckoutAsideProps) {
         <div className="relative mt-auto rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur">
           <p className="text-xs text-white/55">Gold · {summary.months} {summary.months === 1 ? 'month' : 'months'}</p>
           <p className="font-display text-3xl font-semibold text-primary">{formatMoney(summary.amount, summary.currency)}</p>
-          {summary.reference && (
-            <p className="mt-2 text-xs text-white/55">
-              Reference <span className="font-mono font-semibold tracking-wider text-white">{summary.reference}</span>
-            </p>
-          )}
         </div>
       )}
 

@@ -38,7 +38,7 @@ export function CheckoutModal({ onClose }: CheckoutModalProps) {
   const shown = flow.pending ?? null;
   const summary =
     shown && (step === 'bank' || step === 'review')
-      ? { months: shown.months, amount: shown.amount, currency: shown.currency, reference: shown.orderReference }
+      ? { months: shown.months, amount: shown.amount, currency: shown.currency }
       : plan && step === 'method'
         ? { months: plan.months, amount: plan.price, currency: plan.currency }
         : null;
@@ -106,6 +106,9 @@ export function CheckoutModal({ onClose }: CheckoutModalProps) {
                 isLoading={flow.plansLoading}
                 initialPlanCode={flow.planCode}
                 rejection={flow.lastRejection}
+                promotion={flow.promotion}
+                isClaiming={flow.isClaiming}
+                onClaimPromotion={() => void flow.claimPromotion()}
                 onContinue={flow.choosePlan}
               />
             )}

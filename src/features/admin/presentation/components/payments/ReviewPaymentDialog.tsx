@@ -13,11 +13,10 @@ import { SlipViewer } from './SlipViewer';
 const REJECT_REASONS = [
   'The slip is unclear or unreadable.',
   'The amount doesn’t match the plan price.',
-  'The payment reference is missing or wrong.',
   'We haven’t received this payment in our account.',
 ];
 
-const CHECKS = ['Amount matches', 'Reference matches', 'Money is in our account'];
+const CHECKS = ['Amount matches', 'Money is in our account'];
 
 interface ReviewPaymentDialogProps {
   payment: AdminPayment;

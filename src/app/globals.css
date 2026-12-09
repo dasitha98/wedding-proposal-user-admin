@@ -119,6 +119,42 @@ body {
   }
 }
 
+/* Free-Gold offer card: a light sweep across the ticket and a gently floating gift. */
+@keyframes offer-shine {
+  0% {
+    transform: translateX(-120px) rotate(20deg);
+  }
+  60%,
+  100% {
+    transform: translateX(720px) rotate(20deg);
+  }
+}
+
+.offer-shine {
+  animation: offer-shine 3.2s ease-in-out infinite;
+}
+
+@keyframes offer-float {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.08);
+  }
+}
+
+.offer-float {
+  animation: offer-float 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .offer-shine,
+  .offer-float {
+    animation: none;
+  }
+}
+
 .animate-shimmer {
   background: linear-gradient(90deg, var(--surface-sunken) 25%, var(--border) 37%, var(--surface-sunken) 63%);
   background-size: 400% 100%;

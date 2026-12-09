@@ -3,18 +3,32 @@ import { useState } from 'react';
 
 import { Button, Spinner } from '../../../../../shared/components';
 import { cn } from '../../../../../shared/utils/cn';
-import { formatMoney, type Payment, type SubscriptionPlan } from '../../../domain/entities/Payment';
+import { type ClaimablePromotion, formatMoney, type Payment, type SubscriptionPlan } from '../../../domain/entities/Payment';
+import { FreeGoldOfferCard } from '../FreeGoldOfferCard';
 
 interface PlanStepProps {
   plans: SubscriptionPlan[];
   isLoading: boolean;
   initialPlanCode: string | null;
   rejection: Payment | null;
+  /** The free-Gold offer, shown above the paid plans while the member can claim it. */
+  promotion: ClaimablePromotion | null;
+  isClaiming: boolean;
+  onClaimPromotion: () => void;
   onContinue: (planCode: string) => void;
 }
 
 /** Plan picker: per-month price and savings make the longer plans stand out. */
-export function PlanStep({ plans, isLoading, initialPlanCode, rejection, onContinue }: PlanStepProps) {
+export function PlanStep({
+  plans,
+  isLoading,
+  initialPlanCode,
+  rejection,
+  promotion,
+  isClaiming,
+  onClaimPromotion,
+  onContinue,
+}: PlanStepProps) {
   const defaultCode = (plans.find((p) => p.isMostPopular) ?? plans[plans.length - 1])?.code ?? null;
   const [chosen, setChosen] = useState<string | null>(initialPlanCode);
   const selected = chosen ?? defaultCode;
@@ -32,6 +46,17 @@ export function PlanStep({ plans, isLoading, initialPlanCode, rejection, onConti
 
   return (
     <div className="flex flex-col gap-4">
+      {promotion && (
+        <>
+          <FreeGoldOfferCard endsAt={promotion.endsAt} isClaiming={isClaiming} onClaim={onClaimPromotion} />
+          <p className="flex items-center gap-3 text-xs text-ink-muted">
+            <span className="h-px flex-1 bg-border" />
+            or choose a paid plan
+            <span className="h-px flex-1 bg-border" />
+          </p>
+        </>
+      )}
+
       {rejection && (
         <div role="alert" className="flex gap-3 rounded-2xl border border-danger/25 bg-danger-tint p-4">
           <AlertCircle size={20} className="mt-0.5 shrink-0 text-danger" />
