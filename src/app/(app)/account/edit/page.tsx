@@ -24,16 +24,24 @@ export default function EditAccountPage() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<EditAccountFormValues>({
     resolver: zodResolver(editAccountSchema),
     defaultValues: { firstName: user?.firstName, lastName: user?.lastName, email: user?.email },
   });
 
-  const onSubmit = async (values: EditAccountFormValues) => {
+  // The server asks for the current password before moving the account to a new address.
+  const emailChanged = (watch('email') ?? '').trim().toLowerCase() !== (user?.email ?? '').toLowerCase();
+
+  const onSubmit = async ({ currentPassword, ...values }: EditAccountFormValues) => {
     setFormError(null);
+    if (emailChanged && !currentPassword) {
+      setFormError('Enter your current password to change your email.');
+      return;
+    }
     try {
-      const updated = await updateAccount(values).unwrap();
+      const updated = await updateAccount(emailChanged ? { ...values, currentPassword } : values).unwrap();
       dispatch(userUpdated(updated));
       // The backend copies the new name onto a self-managed profile, so drop cached profiles.
       dispatch(profileApi.util.invalidateTags(['MyProfile', 'Profile']));
@@ -53,6 +61,15 @@ export default function EditAccountPage() {
             <Input label="Last name" error={errors.lastName?.message} {...register('lastName')} />
           </div>
           <Input label="Email address" type="email" error={errors.email?.message} {...register('email')} />
+          {emailChanged && (
+            <Input
+              label="Current password"
+              type="password"
+              autoComplete="current-password"
+              error={errors.currentPassword?.message}
+              {...register('currentPassword')}
+            />
+          )}
 
           {formError && <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger">{formError}</p>}
 

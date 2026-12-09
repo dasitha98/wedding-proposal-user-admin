@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { useChangePasswordMutation } from '../../../../features/auth/data/api/authApi';
+import { toAuthSession, useChangePasswordMutation } from '../../../../features/auth/data/api/authApi';
+import { sessionEstablished } from '../../../../features/auth/presentation/state/authSlice';
+import { useAppDispatch } from '../../../../core/store/hooks';
 import { PasswordStrengthMeter } from '../../../../features/auth/presentation/components/PasswordStrengthMeter';
 import { changePasswordSchema, type ChangePasswordFormValues } from '../../../../features/auth/presentation/validation/authSchemas';
 import { Button, Input } from '../../../../shared/components';
@@ -13,6 +15,7 @@ import { Card } from '../../../../shared/components/Card';
 
 export default function ChangePasswordPage() {
   const router = useRouter();
+  const dispatch = useAppDispatch();
   const [changePassword, { isLoading, isSuccess }] = useChangePasswordMutation();
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -28,7 +31,9 @@ export default function ChangePasswordPage() {
   const onSubmit = async (values: ChangePasswordFormValues) => {
     setFormError(null);
     try {
-      await changePassword(values).unwrap();
+      // Every earlier session (this one included) was just ended server-side; keep the new one.
+      const response = await changePassword(values).unwrap();
+      dispatch(sessionEstablished(toAuthSession(response)));
       router.push('/account');
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Your current password is incorrect.');

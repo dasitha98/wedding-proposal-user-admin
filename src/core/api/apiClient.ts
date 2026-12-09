@@ -76,6 +76,15 @@ const rawBaseQuery = fetchBaseQuery({
  * excluded from the retry (they're either public — login/register/refresh itself — or a
  * 401 there isn't recoverable by refreshing) to avoid a refresh loop.
  */
+type RefreshedTokens = { accessToken: string; refreshToken: string };
+
+/**
+ * The refresh currently in progress, shared by every request that hits a 401 meanwhile. The
+ * server rotates refresh tokens and only honours each one once, so letting two requests
+ * refresh in parallel made the slower one fail and sign the admin out.
+ */
+let refreshInFlight: Promise<RefreshedTokens | null> | null = null;
+
 export const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (
   args,
   api,
@@ -88,21 +97,30 @@ export const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, Fetch
     const refreshToken = (api.getState() as RootState).auth.tokens?.refreshToken;
 
     if (refreshToken) {
-      const refreshResult = await rawBaseQuery(
-        { url: '/auth/refresh', method: 'POST', body: { refreshToken } },
-        api,
-        extraOptions
-      );
-      const refreshBody = refreshResult.data as ApiResponse<{ accessToken: string; refreshToken: string }> | undefined;
+      refreshInFlight ??= (async (): Promise<RefreshedTokens | null> => {
+        const refreshResult = await rawBaseQuery(
+          { url: '/auth/refresh', method: 'POST', body: { refreshToken } },
+          api,
+          extraOptions
+        );
+        const refreshBody = refreshResult.data as ApiResponse<RefreshedTokens> | undefined;
 
-      if (refreshBody?.success && refreshBody.data) {
-        const tokens = { accessToken: refreshBody.data.accessToken, refreshToken: refreshBody.data.refreshToken };
-        api.dispatch(tokensRefreshed(tokens));
-        tokenStorage.saveTokens(tokens);
-        result = await rawBaseQuery(args, api, extraOptions);
-      } else {
+        if (refreshBody?.success && refreshBody.data) {
+          const tokens = { accessToken: refreshBody.data.accessToken, refreshToken: refreshBody.data.refreshToken };
+          api.dispatch(tokensRefreshed(tokens));
+          tokenStorage.saveTokens(tokens);
+          return tokens;
+        }
+
         api.dispatch(sessionExpired());
         tokenStorage.clear();
+        return null;
+      })().finally(() => {
+        refreshInFlight = null;
+      });
+
+      if (await refreshInFlight) {
+        result = await rawBaseQuery(args, api, extraOptions);
       }
     } else {
       api.dispatch(sessionExpired());

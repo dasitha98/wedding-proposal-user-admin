@@ -749,7 +749,7 @@ function CreateUserModal({ onClose }: { onClose: () => void }) {
     setRoles((prev) => (prev.includes(name) ? prev.filter((r) => r !== name) : [...prev, name]));
   };
 
-  const canSave = firstName.trim() && lastName.trim() && email.trim() && password.length >= 6;
+  const canSave = firstName.trim() && lastName.trim() && email.trim() && password.length >= 8;
 
   const onSave = async () => {
     setError(null);
@@ -774,7 +774,7 @@ function CreateUserModal({ onClose }: { onClose: () => void }) {
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          hint="At least 6 characters"
+          hint="At least 8 characters"
         />
 
         <div className="flex flex-col gap-1.5">
