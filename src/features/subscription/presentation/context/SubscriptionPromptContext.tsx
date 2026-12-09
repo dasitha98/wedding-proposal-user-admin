@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 
 import { useAuth } from '../../../auth/presentation/hooks/useAuth';
 import { useGetMyProfileQuery } from '../../../profile/data/api/profileApi';
+import { CheckoutModal } from '../components/checkout/CheckoutModal';
 import { SubscriptionPromoModal, type SubscriptionPromptReason } from '../components/SubscriptionPromoModal';
 
 interface SubscriptionPromptValue {
@@ -11,37 +12,38 @@ interface SubscriptionPromptValue {
   isPaid: boolean;
   /** False while the signed-in member's own profile (which carries isPaid) is still loading. */
   isPaidKnown: boolean;
-  /** Opens the "go Gold" pop-up. */
+  /** Opens the "go Gold" pop-up; "Subscribe Now" continues to checkout. */
   promptSubscription: (reason: SubscriptionPromptReason) => void;
+  /** Opens checkout directly (sidebar, payment notifications). It resumes a payment in
+   * progress, or shows the active membership. */
+  openCheckout: () => void;
 }
 
 const SubscriptionPromptContext = createContext<SubscriptionPromptValue | null>(null);
 
-/** One shared subscription pop-up for the member app, so every locked feature opens the same one. */
+type Open = { kind: 'promo'; reason: SubscriptionPromptReason } | { kind: 'checkout' } | null;
+
+/** One shared subscription flow for the member app, so every locked feature opens the same one. */
 export function SubscriptionPromptProvider({ children }: { children: ReactNode }) {
   const { isSignedIn } = useAuth();
   const { data: myProfile } = useGetMyProfileQuery(undefined, { skip: !isSignedIn });
-  const [reason, setReason] = useState<SubscriptionPromptReason | null>(null);
+  const [open, setOpen] = useState<Open>(null);
 
-  const promptSubscription = useCallback((next: SubscriptionPromptReason) => setReason(next), []);
-  const close = useCallback(() => setReason(null), []);
+  const promptSubscription = useCallback((reason: SubscriptionPromptReason) => setOpen({ kind: 'promo', reason }), []);
+  const openCheckout = useCallback(() => setOpen({ kind: 'checkout' }), []);
+  const close = useCallback(() => setOpen(null), []);
 
   const isPaidKnown = !isSignedIn || myProfile !== undefined;
   const value = useMemo(
-    () => ({ isPaid: isSignedIn && (myProfile?.isGold ?? false), isPaidKnown, promptSubscription }),
-    [isSignedIn, myProfile?.isGold, isPaidKnown, promptSubscription]
+    () => ({ isPaid: isSignedIn && (myProfile?.isGold ?? false), isPaidKnown, promptSubscription, openCheckout }),
+    [isSignedIn, myProfile?.isGold, isPaidKnown, promptSubscription, openCheckout]
   );
 
   return (
     <SubscriptionPromptContext.Provider value={value}>
       {children}
-      {reason && (
-        <SubscriptionPromoModal
-          reason={reason}
-          isSriLanka={myProfile?.residency.country === 'Sri Lanka'}
-          onClose={close}
-        />
-      )}
+      {open?.kind === 'promo' && <SubscriptionPromoModal reason={open.reason} onSubscribe={openCheckout} onClose={close} />}
+      {open?.kind === 'checkout' && isSignedIn && <CheckoutModal onClose={close} />}
     </SubscriptionPromptContext.Provider>
   );
 }

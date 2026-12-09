@@ -9,6 +9,7 @@ import { notificationsApi } from '../../features/notifications/data/api/notifica
 import { profileApi } from '../../features/profile/data/api/profileApi';
 import { usersApi } from '../../features/users/data/api/usersApi';
 import { safetyApi } from '../../features/safety/data/api/safetyApi';
+import { subscriptionApi } from '../../features/subscription/data/api/subscriptionApi';
 
 export function makeStore() {
   /** Discover results are viewer-specific (the backend excludes the signed-in user's own
@@ -20,6 +21,7 @@ export function makeStore() {
     effect: (_action, { dispatch }) => {
       dispatch(discoverApi.util.resetApiState());
       dispatch(notificationsApi.util.resetApiState());
+      dispatch(subscriptionApi.util.resetApiState());
     },
   });
 
@@ -34,6 +36,7 @@ export function makeStore() {
       [adminApi.reducerPath]: adminApi.reducer,
       [usersApi.reducerPath]: usersApi.reducer,
       [safetyApi.reducerPath]: safetyApi.reducer,
+      [subscriptionApi.reducerPath]: subscriptionApi.reducer,
     },
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware().prepend(viewerChangeListener.middleware).concat(
@@ -44,7 +47,8 @@ export function makeStore() {
         notificationsApi.middleware,
         adminApi.middleware,
         usersApi.middleware,
-        safetyApi.middleware
+        safetyApi.middleware,
+        subscriptionApi.middleware
       ),
   });
 }

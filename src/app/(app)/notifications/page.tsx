@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, CheckCheck, Eye, HeartHandshake, UserPlus, UserX, type LucideIcon } from 'lucide-react';
+import { AlertCircle, Bell, CheckCheck, Eye, Gem, HeartHandshake, UserPlus, UserX, type LucideIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
@@ -11,6 +11,7 @@ import {
   useMarkNotificationReadMutation,
 } from '../../../features/notifications/data/api/notificationsApi';
 import type { AppNotification, NotificationType } from '../../../features/notifications/domain/entities/AppNotification';
+import { useSubscriptionPrompt } from '../../../features/subscription/presentation/context/SubscriptionPromptContext';
 import { Button } from '../../../shared/components';
 import { EmptyState, ErrorState } from '../../../shared/components/EmptyState';
 import { Skeleton } from '../../../shared/components/Skeleton';
@@ -22,10 +23,13 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   requestAccepted: HeartHandshake,
   requestDeclined: UserX,
   profileViewed: Eye,
+  paymentApproved: Gem,
+  paymentRejected: AlertCircle,
 };
 
 export default function NotificationsPage() {
   const router = useRouter();
+  const { openCheckout } = useSubscriptionPrompt();
   const { data, isLoading, error, refetch } = useGetNotificationsQuery();
   const [fetchOlder, { isFetching: isLoadingOlder }] = useLazyGetNotificationsQuery();
   const [markRead] = useMarkNotificationReadMutation();
@@ -58,7 +62,9 @@ export default function NotificationsPage() {
       setOlder((current) => current.map((n) => (n.id === notification.id ? { ...n, isRead: true } : n)));
     }
     // A new request is answered from the requests list; everything else is about a profile.
-    if (notification.type === 'requestReceived') router.push('/requests');
+    // Payment updates open checkout: the active membership, or why a slip was rejected.
+    if (notification.type === 'paymentApproved' || notification.type === 'paymentRejected') openCheckout();
+    else if (notification.type === 'requestReceived') router.push('/requests');
     else if (notification.relatedProfileId) router.push(`/profiles/${notification.relatedProfileId}`);
   };
 
@@ -114,7 +120,7 @@ export default function NotificationsPage() {
                 <span
                   className={cn(
                     'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
-                    n.type === 'requestDeclined' ? 'bg-danger-tint text-danger' : 'bg-surface text-primary-dark'
+                    n.type === 'requestDeclined' || n.type === 'paymentRejected' ? 'bg-danger-tint text-danger' : 'bg-surface text-primary-dark'
                   )}
                 >
                   <Icon size={18} />

@@ -293,6 +293,44 @@ export interface AdminAuditLog {
   createdAt: string;
 }
 
+export type AdminPaymentStatus = 'pending' | 'paid' | 'failed' | 'cancelled';
+export type AdminPaymentMethod = 'card' | 'bankTransfer';
+
+/** A Gold payment as the admin sees it, including a short-lived signed link to the bank slip. */
+export interface AdminPayment {
+  id: string;
+  userId: string;
+  userEmail: string | null;
+  userName: string | null;
+  orderReference: string;
+  planCode: string;
+  months: number;
+  amount: number;
+  currency: string;
+  status: AdminPaymentStatus;
+  method: AdminPaymentMethod;
+  gateway: string;
+  gatewayReference: string | null;
+  note: string | null;
+  subscriptionId: string | null;
+  confirmedByUserId: string | null;
+  createdAt: string;
+  paidAt: string | null;
+  slipUrl: string | null;
+  slipFileName: string | null;
+  slipContentType: string | null;
+  slipUploadedAt: string | null;
+  isAwaitingReview: boolean;
+  rejectionReason: string | null;
+}
+
+export interface AdminPaymentListParams extends ListParams {
+  status?: AdminPaymentStatus;
+  method?: AdminPaymentMethod;
+  /** true: the review queue (pending with a slip), oldest slip first. */
+  awaitingReview?: boolean;
+}
+
 interface ListParams {
   search?: string;
   page?: number;
@@ -326,6 +364,7 @@ export const adminApi = createApi({
     'AdminOtp',
     'AdminReport',
     'AdminAuditLog',
+    'AdminPayment',
   ],
   endpoints: (builder) => ({
     // Users
@@ -543,6 +582,39 @@ export const adminApi = createApi({
       ],
     }),
 
+    // Payments (bank-slip review)
+    adminListPayments: builder.query<AdminPagedResponse<AdminPayment>, AdminPaymentListParams>({
+      query: ({ status, method, awaitingReview, ...params }) => {
+        const query = listQuery(params);
+        if (status) query.status = status;
+        if (method) query.method = method;
+        if (awaitingReview !== undefined) query.awaitingReview = String(awaitingReview);
+        return { url: '/admin/subscriptions/payments', params: query };
+      },
+      transformResponse: unwrapApiResponse<AdminPagedResponse<AdminPayment>>,
+      providesTags: [{ type: 'AdminPayment', id: 'LIST' }],
+    }),
+    adminConfirmPayment: builder.mutation<AdminPayment, { id: string; reference?: string; note?: string }>({
+      query: ({ id, ...body }) => ({ url: `/admin/subscriptions/payments/${id}/confirm`, method: 'POST', body }),
+      transformResponse: unwrapApiResponse<AdminPayment>,
+      transformErrorResponse: transformApiError,
+      // Confirming makes the member Gold.
+      invalidatesTags: [
+        { type: 'AdminPayment', id: 'LIST' },
+        { type: 'AdminProfile', id: 'LIST' },
+        { type: 'AdminAuditLog', id: 'LIST' },
+      ],
+    }),
+    adminRejectPayment: builder.mutation<AdminPayment, { id: string; note: string }>({
+      query: ({ id, note }) => ({ url: `/admin/subscriptions/payments/${id}/reject`, method: 'POST', body: { note } }),
+      transformResponse: unwrapApiResponse<AdminPayment>,
+      transformErrorResponse: transformApiError,
+      invalidatesTags: [
+        { type: 'AdminPayment', id: 'LIST' },
+        { type: 'AdminAuditLog', id: 'LIST' },
+      ],
+    }),
+
     // Audit log (read-only)
     adminListAuditLogs: builder.query<AdminPagedResponse<AdminAuditLog>, ListParams>({
       query: (params) => ({ url: '/admin/audit-logs', params: listQuery(params) }),
@@ -584,4 +656,7 @@ export const {
   useAdminUpdateReportMutation,
   useAdminDeleteReportMutation,
   useAdminListAuditLogsQuery,
+  useAdminListPaymentsQuery,
+  useAdminConfirmPaymentMutation,
+  useAdminRejectPaymentMutation,
 } = adminApi;

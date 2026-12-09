@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   UserSquare2,
   Users,
+  Wallet,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -31,6 +32,7 @@ const NAV_ITEMS = [
   { href: '/admin/requests', label: 'Connection Requests', icon: Heart },
   { href: '/admin/conversations', label: 'Conversations', icon: MessageCircle },
   { href: '/admin/reports', label: 'Reports', icon: Flag },
+  { href: '/admin/payments', label: 'Payments', icon: Wallet },
   { href: '/admin/security', label: 'Security', icon: Key },
   { href: '/admin/audit-log', label: 'Audit Log', icon: History },
 ];

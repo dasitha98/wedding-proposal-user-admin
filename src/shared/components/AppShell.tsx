@@ -13,6 +13,7 @@ import { signedOut } from '../../features/auth/presentation/state/authSlice';
 import { useProfileGate } from '../../features/profile/presentation/context/ProfileGateContext';
 import { useGetUnreadCountQuery } from '../../features/notifications/data/api/notificationsApi';
 import { profileApi } from '../../features/profile/data/api/profileApi';
+import { GoldMembershipButton } from '../../features/subscription/presentation/components/GoldMembershipButton';
 import { getUserFullName, getUserInitials } from '../../features/auth/domain/entities/AuthUser';
 import { Avatar } from './Avatar';
 import { Button } from './Button';
@@ -97,6 +98,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </nav>
 
+        {!isGuest && user && <GoldMembershipButton variant="card" />}
+
         <div className="border-t border-border p-3">
           {isGuest ? (
             <div className="flex flex-col gap-2 p-1">
@@ -144,6 +147,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           {user ? (
             <div className="flex items-center gap-2">
+              {!isGuest && <GoldMembershipButton variant="icon" />}
               {!isGuest && (
                 <Link
                   href="/notifications"
@@ -200,7 +204,8 @@ function useUnreadNotificationCount(enabled: boolean): number {
 
   useEffect(() => {
     if (count > previous.current) {
-      dispatch(profileApi.util.invalidateTags(['ReceivedRequests', 'SentRequests']));
+      // A new notification can also be a payment decision, which changes Gold (MyProfile).
+      dispatch(profileApi.util.invalidateTags(['ReceivedRequests', 'SentRequests', 'MyProfile']));
     }
     previous.current = count;
   }, [count, dispatch]);
