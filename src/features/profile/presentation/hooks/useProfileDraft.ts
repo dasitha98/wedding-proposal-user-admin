@@ -10,7 +10,8 @@ export function initDraftFromProfile(profile: Profile): UpdateProfileInput {
     aboutMe: profile.aboutMe ?? '',
     hobbies: profile.hobbies,
     interests: profile.interests,
-    photos: profile.photos,
+    // Your own photos always arrive with their uri; the filter only narrows the type.
+    photos: profile.photos.flatMap((p) => (p.uri ? [{ uri: p.uri, isBlurred: p.isBlurred }] : [])),
     basicInfo: {
       gender: profile.basicInfo.gender,
       race: profile.basicInfo.race,
@@ -23,13 +24,17 @@ export function initDraftFromProfile(profile: Profile): UpdateProfileInput {
     profession: { ...profile.profession },
     residency: { ...profile.residency },
     family: {
-      fatherOccupation: profile.family.fatherOccupation,
-      motherOccupation: profile.family.motherOccupation,
-      siblingCount: profile.family.siblingCount,
-      siblings: profile.family.siblings,
+      fatherOccupation: profile.family?.fatherOccupation,
+      motherOccupation: profile.family?.motherOccupation,
+      siblingCount: profile.family?.siblingCount,
+      siblings: profile.family?.siblings,
     },
     lifestyle: { ...profile.lifestyle },
     assets: { ...profile.assets },
+    contact: {
+      phoneNumber: profile.contactPhoneNumber ?? '',
+      showToConnections: profile.showContactToConnections ?? true,
+    },
   };
 }
 
@@ -40,7 +45,7 @@ export function useProfileDraft(profile: Profile) {
     setDraft((prev) => ({ ...prev, [key]: value }));
   };
 
-  const updateNested = <K extends 'basicInfo' | 'education' | 'profession' | 'residency' | 'family' | 'lifestyle' | 'assets'>(
+  const updateNested = <K extends 'basicInfo' | 'education' | 'profession' | 'residency' | 'family' | 'lifestyle' | 'assets' | 'contact'>(
     key: K,
     value: Partial<NonNullable<UpdateProfileInput[K]>>
   ) => {

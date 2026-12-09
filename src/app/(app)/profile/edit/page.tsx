@@ -12,6 +12,7 @@ import { useGetMyProfileQuery, useUpdateMyProfileMutation } from '../../../../fe
 import { isProfileCreated, type UpdateProfileInput } from '../../../../features/profile/domain/entities/Profile';
 import { AboutMeStep } from '../../../../features/profile/presentation/components/edit-steps/AboutMeStep';
 import { BasicInfoStep } from '../../../../features/profile/presentation/components/edit-steps/BasicInfoStep';
+import { ContactStep, contactPhoneError } from '../../../../features/profile/presentation/components/edit-steps/ContactStep';
 import { EducationProfessionStep } from '../../../../features/profile/presentation/components/edit-steps/EducationProfessionStep';
 import { FamilyStep } from '../../../../features/profile/presentation/components/edit-steps/FamilyStep';
 import { HobbiesInterestsStep } from '../../../../features/profile/presentation/components/edit-steps/HobbiesInterestsStep';
@@ -73,6 +74,12 @@ const STEPS: StepDefinition[] = [
     value: 'lifestyle',
     label: 'Lifestyle',
     isComplete: () => true,
+  },
+  {
+    value: 'contact',
+    label: 'Contact',
+    // Optional, but an invalid number must be fixed before saving.
+    isComplete: (draft) => !contactPhoneError(draft.contact?.phoneNumber),
   },
   {
     value: 'tags',
@@ -228,6 +235,7 @@ function ProfileEditor({
             onAssetsChange={(patch) => updateNested('assets', patch)}
           />
         )}
+        {step === 'contact' && <ContactStep value={draft.contact ?? {}} onChange={(patch) => updateNested('contact', patch)} />}
         {step === 'tags' && (
           <HobbiesInterestsStep
             hobbies={draft.hobbies ?? []}
@@ -257,7 +265,7 @@ function ProfileEditor({
         <ProfileCompletionBar
           label={isComplete ? 'Save Changes' : 'Save Profile'}
           progress={progress}
-          disabled={!isDirty}
+          disabled={!isDirty || !!contactPhoneError(draft.contact?.phoneNumber)}
           loading={isSaving || isLeaving}
           onClick={handleSave}
         />

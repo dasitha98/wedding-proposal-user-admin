@@ -1,9 +1,9 @@
 'use client';
 
-import { Compass, Heart, Home, LogOut, MessageCircle, User, Users } from 'lucide-react';
+import { Bell, Compass, Heart, Home, LogOut, MessageCircle, User, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import type { MouseEvent, ReactNode } from 'react';
+import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 
 import { useAppDispatch } from '../../core/store/hooks';
 import { useRevokeMutation } from '../../features/auth/data/api/authApi';
@@ -11,6 +11,8 @@ import { useAuthGate } from '../../features/auth/presentation/context/AuthGateCo
 import { useAuth } from '../../features/auth/presentation/hooks/useAuth';
 import { signedOut } from '../../features/auth/presentation/state/authSlice';
 import { useProfileGate } from '../../features/profile/presentation/context/ProfileGateContext';
+import { useGetUnreadCountQuery } from '../../features/notifications/data/api/notificationsApi';
+import { profileApi } from '../../features/profile/data/api/profileApi';
 import { getUserFullName, getUserInitials } from '../../features/auth/domain/entities/AuthUser';
 import { Avatar } from './Avatar';
 import { Button } from './Button';
@@ -32,6 +34,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { isGuest, requireAuth } = useAuthGate();
   const { requireProfile } = useProfileGate();
   const [revoke] = useRevokeMutation();
+  const unreadCount = useUnreadNotificationCount(!isGuest && !!user);
 
   const handleSignOut = async () => {
     if (tokens) revoke({ refreshToken: tokens.refreshToken }).catch(() => {});
@@ -76,6 +79,22 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
+          {!isGuest && (
+            <Link
+              href="/notifications"
+              onClick={(e) => handleNavClick(e, '/notifications')}
+              className={cn(
+                'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
+                isNavActive('/notifications')
+                  ? 'bg-primary-tint text-primary-dark'
+                  : 'text-ink-muted hover:bg-surface-sunken hover:text-ink'
+              )}
+            >
+              <Bell size={18} />
+              Notifications
+              <UnreadBadge count={unreadCount} className="ml-auto" />
+            </Link>
+          )}
         </nav>
 
         <div className="border-t border-border p-3">
@@ -124,7 +143,20 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="font-display font-semibold text-ink">Wedding Proposal</span>
           </Link>
           {user ? (
-            <Avatar name={getUserFullName(user)} size={32} />
+            <div className="flex items-center gap-2">
+              {!isGuest && (
+                <Link
+                  href="/notifications"
+                  onClick={(e) => handleNavClick(e, '/notifications')}
+                  className="relative rounded-full p-2 text-ink-muted hover:bg-surface-sunken hover:text-ink"
+                  aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+                >
+                  <Bell size={20} />
+                  <UnreadBadge count={unreadCount} className="absolute -top-0.5 -right-0.5" />
+                </Link>
+              )}
+              <Avatar name={getUserFullName(user)} size={32} />
+            </div>
           ) : (
             <Button size="sm" onClick={() => router.push('/sign-in')}>
               Sign In
@@ -153,5 +185,39 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
       </div>
     </div>
+  );
+}
+
+// No push transport yet, so the badge refreshes by polling (as the mobile app does).
+const UNREAD_POLL_MS = 30_000;
+
+/** The unread notification count, polled while signed in. A rise means something new
+ * happened (a request, a response), so the cached request lists are refreshed with it. */
+function useUnreadNotificationCount(enabled: boolean): number {
+  const dispatch = useAppDispatch();
+  const { data: count = 0 } = useGetUnreadCountQuery(undefined, { skip: !enabled, pollingInterval: UNREAD_POLL_MS });
+  const previous = useRef(count);
+
+  useEffect(() => {
+    if (count > previous.current) {
+      dispatch(profileApi.util.invalidateTags(['ReceivedRequests', 'SentRequests']));
+    }
+    previous.current = count;
+  }, [count, dispatch]);
+
+  return enabled ? count : 0;
+}
+
+function UnreadBadge({ count, className }: { count: number; className?: string }) {
+  if (count <= 0) return null;
+  return (
+    <span
+      className={cn(
+        'flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-[11px] font-semibold text-white',
+        className
+      )}
+    >
+      {count > 99 ? '99+' : count}
+    </span>
   );
 }

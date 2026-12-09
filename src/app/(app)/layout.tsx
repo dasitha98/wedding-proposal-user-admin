@@ -8,6 +8,7 @@ import { useAuth } from '../../features/auth/presentation/hooks/useAuth';
 import { useGetMyProfileQuery } from '../../features/profile/data/api/profileApi';
 import { isProfileCreated } from '../../features/profile/domain/entities/Profile';
 import { ProfileGateProvider } from '../../features/profile/presentation/context/ProfileGateContext';
+import { SubscriptionPromptProvider } from '../../features/subscription/presentation/context/SubscriptionPromptContext';
 import { AppShell } from '../../shared/components/AppShell';
 import { FullPageSpinner } from '../../shared/components/Spinner';
 
@@ -48,7 +49,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <AuthGateProvider>
       <ProfileGateProvider>
-        <AppShell>{children}</AppShell>
+        <SubscriptionPromptProvider>
+          <AppShell>{children}</AppShell>
+        </SubscriptionPromptProvider>
       </ProfileGateProvider>
     </AuthGateProvider>
   );

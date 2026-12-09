@@ -9,4 +9,6 @@ export interface ConversationSummary {
   /** Only meaningful when isLastMessageMine. */
   isLastMessageRead: boolean;
   unreadCount: number;
+  /** The viewer isn't subscribed: lastMessageText is withheld and the thread won't open. */
+  isLocked: boolean;
 }

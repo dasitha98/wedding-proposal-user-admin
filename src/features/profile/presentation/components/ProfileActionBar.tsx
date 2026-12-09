@@ -1,10 +1,11 @@
 'use client';
 
-import { Heart, MessageCircle, Send, X } from 'lucide-react';
+import { Heart, Lock, MessageCircle, Send, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 import { useCancelRequestMutation, useSendRequestMutation, useToggleFavouriteMutation } from '../../data/api/profileApi';
 import { useAuthGate } from '../../../auth/presentation/context/AuthGateContext';
+import { useSubscriptionPrompt } from '../../../subscription/presentation/context/SubscriptionPromptContext';
 import { Button } from '../../../../shared/components';
 import { cn } from '../../../../shared/utils/cn';
 import type { Profile } from '../../domain/entities/Profile';
@@ -17,18 +18,35 @@ export function ProfileActionBar({ profile }: { profile: Profile }) {
   const [sendRequest, { isLoading: isSending }] = useSendRequestMutation();
   const [cancelRequest, { isLoading: isCancelling }] = useCancelRequestMutation();
   const [toggleFavourite, { isLoading: isFavouriting }] = useToggleFavouriteMutation();
+  const { isPaid, promptSubscription } = useSubscriptionPrompt();
+
+  // A free member is shown the subscription pop-up right after a successful send (use cases
+  // 3 and 4): the request is pending, but seeing the response and talking needs Gold.
+  const handleSendRequest = () =>
+    requireAuth(() =>
+      requireProfile(() =>
+        sendRequest(profile.id)
+          .unwrap()
+          .then(() => {
+            if (!isPaid) promptSubscription('requestSent');
+          })
+          .catch(() => {
+            // The button stays as it was; the profile refetch shows the real state.
+          })
+      )
+    );
 
   return (
     <div className="flex flex-wrap items-center gap-3">
       {profile.relationshipStatus === 'none' && (
-        <Button loading={isSending} onClick={() => requireAuth(() => requireProfile(() => sendRequest(profile.id)))}>
+        <Button loading={isSending} onClick={handleSendRequest}>
           <Send size={16} /> Send Request
         </Button>
       )}
       {profile.relationshipStatus === 'declined' && (
         // Either they declined us (two re-requests are allowed; a third decline blocks it) or we
         // declined them and changed our mind (the backend then completes the match).
-        <Button loading={isSending} onClick={() => requireAuth(() => requireProfile(() => sendRequest(profile.id)))}>
+        <Button loading={isSending} onClick={handleSendRequest}>
           <Send size={16} /> Send Request
         </Button>
       )}
@@ -45,11 +63,16 @@ export function ProfileActionBar({ profile }: { profile: Profile }) {
           Respond to Request
         </Button>
       )}
-      {(profile.relationshipStatus === 'accepted' || profile.relationshipStatus === 'connected') && (
-        <Button onClick={() => router.push(`/messages/${profile.id}`)}>
-          <MessageCircle size={16} /> Message
-        </Button>
-      )}
+      {(profile.relationshipStatus === 'accepted' || profile.relationshipStatus === 'connected') &&
+        (profile.access.messaging === 'subscriptionRequired' ? (
+          <Button onClick={() => promptSubscription('messaging')}>
+            <Lock size={16} /> Subscribe to message
+          </Button>
+        ) : (
+          <Button onClick={() => router.push(`/messages/${profile.id}`)}>
+            <MessageCircle size={16} /> Message
+          </Button>
+        ))}
 
       <Button
         variant="secondary"

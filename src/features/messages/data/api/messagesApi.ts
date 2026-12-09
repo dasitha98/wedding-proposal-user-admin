@@ -13,6 +13,7 @@ interface BackendConversationSummary {
   isLastMessageMine: boolean;
   isLastMessageRead: boolean;
   unreadCount: number;
+  isLocked: boolean;
 }
 
 interface BackendMessage {
@@ -52,6 +53,7 @@ function toConversationSummary(response: BackendConversationSummary): Conversati
     isLastMessageMine: response.isLastMessageMine,
     isLastMessageRead: response.isLastMessageRead,
     unreadCount: response.unreadCount,
+    isLocked: response.isLocked,
   };
 }
 

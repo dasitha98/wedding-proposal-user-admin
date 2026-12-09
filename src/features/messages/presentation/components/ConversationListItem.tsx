@@ -1,4 +1,4 @@
-import { Check, CheckCheck } from 'lucide-react';
+import { Check, CheckCheck, Lock } from 'lucide-react';
 import Link from 'next/link';
 
 import { Avatar, Badge } from '../../../../shared/components';
@@ -23,18 +23,28 @@ export function ConversationListItem({ conversation }: { conversation: Conversat
           <p className="truncate font-semibold text-ink">{conversation.profile.name}</p>
           {conversation.profile.isGold && <Badge tone="gold">Gold</Badge>}
         </div>
-        <p className="flex items-center gap-1 truncate text-sm text-ink-muted">
-          {showTick &&
-            (conversation.isLastMessageRead ? (
-              <CheckCheck size={14} className="shrink-0 text-primary-dark" aria-label="Read" />
-            ) : (
-              <Check size={14} className="shrink-0" aria-label="Sent" />
-            ))}
-          <span className="truncate">
-            {conversation.isLastMessageMine && conversation.lastMessageText && 'You: '}
-            {conversation.lastMessageText ?? 'Say hello!'}
-          </span>
-        </p>
+        {conversation.isLocked ? (
+          // Free members see who wrote, never what: the backend withholds the text.
+          <p className="flex items-center gap-1 truncate text-sm font-medium text-primary-dark">
+            <Lock size={14} className="shrink-0" />
+            <span className="truncate">
+              {conversation.isLastMessageMine ? 'Subscribe to keep the conversation going' : 'New message · subscribe to read it'}
+            </span>
+          </p>
+        ) : (
+          <p className="flex items-center gap-1 truncate text-sm text-ink-muted">
+            {showTick &&
+              (conversation.isLastMessageRead ? (
+                <CheckCheck size={14} className="shrink-0 text-primary-dark" aria-label="Read" />
+              ) : (
+                <Check size={14} className="shrink-0" aria-label="Sent" />
+              ))}
+            <span className="truncate">
+              {conversation.isLastMessageMine && conversation.lastMessageText && 'You: '}
+              {conversation.lastMessageText ?? 'Say hello!'}
+            </span>
+          </p>
+        )}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1.5">
         {conversation.lastMessageAt && <span className="text-xs text-ink-faint">{formatRelativeTime(conversation.lastMessageAt)}</span>}

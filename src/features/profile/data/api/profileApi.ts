@@ -4,17 +4,16 @@ import { baseQueryWithReauth, transformApiError, unwrapApiResponse } from '../..
 import { resolveMediaUrl } from '../../../../core/api/apiClient';
 import { toProfileSummary, type BackendProfileSummary, type ProfileSummary } from '../../../../shared/types/ProfileSummary';
 import type { ConnectionRequest, ConnectionRequestStatus } from '../../../requests/domain/entities/ConnectionRequest';
-import type { Profile, ProfilePhoto, UpdateProfileInput } from '../../domain/entities/Profile';
+import type { Profile, UpdateProfileInput } from '../../domain/entities/Profile';
 
-interface BackendProfile extends Omit<Profile, 'photos'> {
-  photos: ProfilePhoto[];
-}
+type BackendProfile = Profile;
 
 interface ConnectionRequestResponse {
   requestId: string;
   otherParty: BackendProfileSummary;
   status: string;
   createdAt: string;
+  message: string;
 }
 
 function toConnectionRequest(response: ConnectionRequestResponse): ConnectionRequest {
@@ -23,13 +22,15 @@ function toConnectionRequest(response: ConnectionRequestResponse): ConnectionReq
     profile: toProfileSummary(response.otherParty),
     status: response.status as ConnectionRequestStatus,
     createdAt: response.createdAt,
+    message: response.message,
   };
 }
 
 function toProfile(response: BackendProfile): Profile {
   return {
     ...response,
-    photos: response.photos.map((p) => ({ ...p, uri: resolveMediaUrl(p.uri) })),
+    // A locked private photo arrives without a uri.
+    photos: response.photos.map((p) => ({ ...p, uri: p.uri ? resolveMediaUrl(p.uri) : null })),
   };
 }
 

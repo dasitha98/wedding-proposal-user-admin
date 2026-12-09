@@ -5,6 +5,7 @@ import { authApi } from '../../features/auth/data/api/authApi';
 import { authReducer } from '../../features/auth/presentation/state/authSlice';
 import { discoverApi } from '../../features/discover/data/api/discoverApi';
 import { messagesApi } from '../../features/messages/data/api/messagesApi';
+import { notificationsApi } from '../../features/notifications/data/api/notificationsApi';
 import { profileApi } from '../../features/profile/data/api/profileApi';
 import { usersApi } from '../../features/users/data/api/usersApi';
 import { safetyApi } from '../../features/safety/data/api/safetyApi';
@@ -18,6 +19,7 @@ export function makeStore() {
       (currentState as RootState).auth.user?.id !== (previousState as RootState).auth.user?.id,
     effect: (_action, { dispatch }) => {
       dispatch(discoverApi.util.resetApiState());
+      dispatch(notificationsApi.util.resetApiState());
     },
   });
 
@@ -28,6 +30,7 @@ export function makeStore() {
       [profileApi.reducerPath]: profileApi.reducer,
       [discoverApi.reducerPath]: discoverApi.reducer,
       [messagesApi.reducerPath]: messagesApi.reducer,
+      [notificationsApi.reducerPath]: notificationsApi.reducer,
       [adminApi.reducerPath]: adminApi.reducer,
       [usersApi.reducerPath]: usersApi.reducer,
       [safetyApi.reducerPath]: safetyApi.reducer,
@@ -38,6 +41,7 @@ export function makeStore() {
         profileApi.middleware,
         discoverApi.middleware,
         messagesApi.middleware,
+        notificationsApi.middleware,
         adminApi.middleware,
         usersApi.middleware,
         safetyApi.middleware

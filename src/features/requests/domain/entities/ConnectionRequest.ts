@@ -7,4 +7,6 @@ export interface ConnectionRequest {
   profile: ProfileSummary;
   status: ConnectionRequestStatus;
   createdAt: string;
+  /** The default message every request carries. */
+  message: string;
 }

@@ -10,9 +10,12 @@ import {
   qualificationStatusLabel,
   siblingRelationshipLabel,
 } from '../../domain/entities/ProfileEnums';
+import { Phone } from 'lucide-react';
+
+import { LockedContentCard } from '../../../subscription/presentation/components/LockedContentCard';
 import { Badge } from '../../../../shared/components/Badge';
 import { InfoRow, Section } from '../../../../shared/components/Section';
-import type { Profile } from '../../domain/entities/Profile';
+import { isOwnProfile, type Profile } from '../../domain/entities/Profile';
 
 export function ProfileDetailSections({ profile }: { profile: Profile }) {
   return (
@@ -51,28 +54,41 @@ export function ProfileDetailSections({ profile }: { profile: Profile }) {
         <InfoRow label="City" value={profile.residency.city} />
       </Section>
 
-      <Section title="Family Details">
-        <InfoRow label="Father's Occupation" value={profile.family.fatherOccupation} />
-        <InfoRow label="Mother's Occupation" value={profile.family.motherOccupation} />
-        <InfoRow label="Number of Siblings" value={profile.family.siblingCount} />
-        {profile.family.siblings.length > 0 && (
-          <div className="mt-3 flex flex-col gap-2">
-            {profile.family.siblings.map((sibling, i) => (
-              <div key={i} className="rounded-xl bg-surface-sunken px-3.5 py-2.5 text-sm">
-                <span className="font-medium text-ink">{siblingRelationshipLabel(sibling.relationship)}</span>
-                <span className="text-ink-muted"> · {maritalStatusLabel(sibling.maritalStatus)}</span>
-                {sibling.occupation && <span className="text-ink-muted"> · {sibling.occupation}</span>}
-              </div>
-            ))}
-          </div>
-        )}
-      </Section>
+      <ContactSection profile={profile} />
 
-      <Section title="Other Details">
-        <InfoRow label="Smoking" value={lifestyleHabitLabel(profile.lifestyle.smoking)} />
-        <InfoRow label="Alcohol" value={lifestyleHabitLabel(profile.lifestyle.alcohol)} />
-        <InfoRow label="Assets" value={assetsStatusLabel(profile.assets.status)} />
-      </Section>
+      {/* Family, lifestyle and assets arrive only when the viewer has unlocked them. */}
+      {profile.family && profile.lifestyle && profile.assets ? (
+        <>
+          <Section title="Family Details">
+            <InfoRow label="Father's Occupation" value={profile.family.fatherOccupation} />
+            <InfoRow label="Mother's Occupation" value={profile.family.motherOccupation} />
+            <InfoRow label="Number of Siblings" value={profile.family.siblingCount} />
+            {profile.family.siblings.length > 0 && (
+              <div className="mt-3 flex flex-col gap-2">
+                {profile.family.siblings.map((sibling, i) => (
+                  <div key={i} className="rounded-xl bg-surface-sunken px-3.5 py-2.5 text-sm">
+                    <span className="font-medium text-ink">{siblingRelationshipLabel(sibling.relationship)}</span>
+                    <span className="text-ink-muted"> · {maritalStatusLabel(sibling.maritalStatus)}</span>
+                    {sibling.occupation && <span className="text-ink-muted"> · {sibling.occupation}</span>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Section>
+
+          <Section title="Other Details">
+            <InfoRow label="Smoking" value={lifestyleHabitLabel(profile.lifestyle.smoking)} />
+            <InfoRow label="Alcohol" value={lifestyleHabitLabel(profile.lifestyle.alcohol)} />
+            <InfoRow label="Assets" value={assetsStatusLabel(profile.assets.status)} />
+          </Section>
+        </>
+      ) : (
+        profile.access.details !== 'unlocked' && (
+          <Section title="Family & Lifestyle">
+            <LockedContentCard state={profile.access.details} item="details" />
+          </Section>
+        )
+      )}
 
       {profile.hobbies.length > 0 && (
         <Section title="Hobbies">
@@ -109,5 +125,34 @@ export function ProfileDetailSections({ profile }: { profile: Profile }) {
         </div>
       </Section>
     </div>
+  );
+}
+
+function ContactSection({ profile }: { profile: Profile }) {
+  if (isOwnProfile(profile)) {
+    return (
+      <Section title="Contact">
+        <InfoRow label="Contact Number" value={profile.contactPhoneNumber ?? 'Not added'} />
+        <InfoRow
+          label="Visible to connections"
+          value={profile.showContactToConnections ? 'Yes' : 'No, kept private'}
+        />
+      </Section>
+    );
+  }
+
+  return (
+    <Section title="Contact">
+      {profile.contactPhoneNumber ? (
+        <a
+          href={`tel:${profile.contactPhoneNumber.replace(/[^\d+]/g, '')}`}
+          className="flex items-center gap-3 rounded-xl bg-primary-tint px-4 py-3 text-sm font-semibold text-ink hover:brightness-95"
+        >
+          <Phone size={16} className="text-primary-dark" /> {profile.contactPhoneNumber}
+        </a>
+      ) : (
+        profile.access.contact !== 'unlocked' && <LockedContentCard state={profile.access.contact} item="contact" />
+      )}
+    </Section>
   );
 }

@@ -12,9 +12,36 @@ import type {
   SiblingRelationship,
 } from './ProfileEnums';
 
+/** A photo as the member edits it. isBlurred marks it private. */
 export interface ProfilePhoto {
   uri: string;
   isBlurred: boolean;
+}
+
+/**
+ * A photo as a viewer receives it. A private photo the viewer may not see arrives locked,
+ * with no uri at all: the backend never sends the link, so nothing here hides it.
+ */
+export interface ViewedPhoto {
+  uri: string | null;
+  isBlurred: boolean;
+  isLocked: boolean;
+}
+
+/**
+ * Why the viewer can or can't see one gated part of a profile, as decided by the backend's
+ * ProfileAccessPolicy. The app never unlocks anything itself; this only picks the message.
+ */
+export type AccessState = 'unlocked' | 'connectionRequired' | 'subscriptionRequired' | 'notShared';
+
+export interface ProfileAccess {
+  /** The viewer holds a paid (Gold) membership. */
+  viewerIsPaid: boolean;
+  /** Family, lifestyle and assets details. */
+  details: AccessState;
+  privatePhotos: AccessState;
+  contact: AccessState;
+  messaging: AccessState;
 }
 
 export interface BasicInfo {
@@ -79,7 +106,7 @@ export interface Profile {
   id: string;
   firstName: string;
   lastName: string;
-  photos: ProfilePhoto[];
+  photos: ViewedPhoto[];
   age: number;
   city: string;
   lastActiveLabel: string;
@@ -90,9 +117,10 @@ export interface Profile {
   education: Education;
   profession: Profession;
   residency: Residency;
-  family: Family;
-  lifestyle: Lifestyle;
-  assets: Assets;
+  /** Null when access.details isn't unlocked for the viewer. */
+  family: Family | null;
+  lifestyle: Lifestyle | null;
+  assets: Assets | null;
   hobbies: string[];
   interests: string[];
   verification: Verification;
@@ -101,6 +129,16 @@ export interface Profile {
   isOnline: boolean;
   /** The viewer has blocked this profile (they can still open it to unblock). */
   isBlocked: boolean;
+  /** Present only when access.contact is unlocked (always, if set, on your own profile). */
+  contactPhoneNumber: string | null;
+  /** Your own profile only (null for anyone else's): connections may see your number. */
+  showContactToConnections: boolean | null;
+  access: ProfileAccess;
+}
+
+/** Your own profile is the only one that reports the contact privacy setting. */
+export function isOwnProfile(profile: Pick<Profile, 'showContactToConnections'>): boolean {
+  return profile.showContactToConnections !== null;
 }
 
 export function getFullName(profile: Pick<Profile, 'firstName' | 'lastName'>): string {
@@ -143,6 +181,11 @@ export interface UpdateProfileInput {
   };
   lifestyle?: Partial<Lifestyle>;
   assets?: Partial<Assets>;
+  /** An empty phoneNumber clears it. */
+  contact?: {
+    phoneNumber?: string;
+    showToConnections?: boolean;
+  };
 }
 
 export interface CreateProfileInput {

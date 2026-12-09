@@ -20,6 +20,8 @@ import { useGetProfileQuery } from '../../../../features/profile/data/api/profil
 import { getFullName } from '../../../../features/profile/domain/entities/Profile';
 import { BlockDialog } from '../../../../features/safety/presentation/components/BlockDialog';
 import { ReportDialog } from '../../../../features/safety/presentation/components/ReportDialog';
+import { LockedContentCard } from '../../../../features/subscription/presentation/components/LockedContentCard';
+import { useSubscriptionPrompt } from '../../../../features/subscription/presentation/context/SubscriptionPromptContext';
 import { Avatar } from '../../../../shared/components';
 import { ErrorState } from '../../../../shared/components/EmptyState';
 import { FullPageSpinner } from '../../../../shared/components/Spinner';
@@ -36,12 +38,16 @@ export default function ChatPage({ params }: { params: Promise<{ profileId: stri
   // A brand-new conversation isn't in the list yet — fall back to the profile for name/photo.
   const { data: profile } = useGetProfileQuery(profileId, { skip: !!conversation });
   const name = conversation?.profile.name ?? (profile ? getFullName(profile) : 'Conversation');
-  const photo = conversation?.profile.photo ?? profile?.photos[0]?.uri ?? null;
+  const photo = conversation?.profile.photo ?? profile?.photos.find((p) => p.uri)?.uri ?? null;
 
+  // Messaging is a Gold feature: the backend refuses the thread to free members, so don't ask.
+  const { isPaid, isPaidKnown, promptSubscription } = useSubscriptionPrompt();
   const { data, isLoading, error, refetch } = useGetConversationQuery(
     { profileId, currentUserId: user?.id ?? '' },
-    { skip: !user, pollingInterval: POLLING_INTERVAL_MS }
+    { skip: !user || !isPaidKnown || !isPaid, pollingInterval: POLLING_INTERVAL_MS }
   );
+  const isLocked =
+    (isPaidKnown && !isPaid) || (error as { code?: string } | undefined)?.code === 'SUBSCRIPTION_REQUIRED';
   const [fetchOlder, { isFetching: isLoadingOlder }] = useLazyGetConversationQuery();
   const [sendMessage, { isLoading: isSending }] = useSendMessageMutation();
 
@@ -85,6 +91,10 @@ export default function ChatPage({ params }: { params: Promise<{ profileId: stri
     try {
       await sendMessage({ profileId, text, currentUserId: user.id }).unwrap();
     } catch (err) {
+      if ((err as { code?: string }).code === 'SUBSCRIPTION_REQUIRED') {
+        promptSubscription('messaging');
+        return;
+      }
       setSendError(err instanceof Error ? err.message : 'Your message could not be sent.');
     }
   };
@@ -143,7 +153,11 @@ export default function ChatPage({ params }: { params: Promise<{ profileId: stri
       </div>
 
       <div className="flex-1 overflow-y-auto p-4">
-        {isLoading ? (
+        {isLocked ? (
+          <div className="mx-auto flex h-full max-w-sm flex-col justify-center">
+            <LockedContentCard state="subscriptionRequired" item="messaging" />
+          </div>
+        ) : isLoading || !isPaidKnown ? (
           <FullPageSpinner />
         ) : error ? (
           <ErrorState
@@ -174,7 +188,7 @@ export default function ChatPage({ params }: { params: Promise<{ profileId: stri
       </div>
 
       {sendError && <p className="px-4 pb-1 text-xs text-danger">{sendError}</p>}
-      <ChatComposer onSend={handleSend} sending={isSending} />
+      {!isLocked && <ChatComposer onSend={handleSend} sending={isSending} />}
 
       {dialog?.kind === 'report' && (
         <ReportDialog

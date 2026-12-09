@@ -1,6 +1,6 @@
 'use client';
 
-import { Loader2, Plus, Star, Trash2 } from 'lucide-react';
+import { Globe, Loader2, Lock, Plus, Star, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { useUploadPhotoMutation } from '../../../data/api/profileApi';
@@ -33,10 +33,15 @@ export function PhotosStep({ photos, onChange }: PhotosStepProps) {
     const reordered = [photos[index], ...photos.filter((_, i) => i !== index)];
     onChange(reordered);
   };
+  const togglePrivate = (index: number) =>
+    onChange(photos.map((p, i) => (i === index ? { ...p, isBlurred: !p.isBlurred } : p)));
 
   return (
     <div>
-      <p className="mb-4 text-sm text-ink-muted">Add up to 6 photos. Your first photo is shown as your primary profile picture.</p>
+      <p className="mb-1 text-sm text-ink-muted">Add up to 6 photos. Your first photo is shown as your primary profile picture.</p>
+      <p className="mb-4 text-sm text-ink-muted">
+        Private photos are only shown to Gold members you are connected with. Everyone else sees a locked photo.
+      </p>
       {error && <p className="mb-4 text-sm text-danger">{error}</p>}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         {photos.map((photo, i) => (
@@ -68,6 +73,19 @@ export function PhotosStep({ photos, onChange }: PhotosStepProps) {
                 <Trash2 size={16} />
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => togglePrivate(i)}
+              aria-pressed={photo.isBlurred}
+              title={photo.isBlurred ? 'Make public' : 'Make private'}
+              className={cn(
+                'absolute right-2 bottom-2 flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold shadow-card',
+                photo.isBlurred ? 'bg-ink text-white' : 'bg-white/90 text-ink'
+              )}
+            >
+              {photo.isBlurred ? <Lock size={12} /> : <Globe size={12} />}
+              {photo.isBlurred ? 'Private' : 'Public'}
+            </button>
           </div>
         ))}
 

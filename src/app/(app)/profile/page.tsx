@@ -43,7 +43,12 @@ export default function MyProfilePage() {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_1fr]">
       <div className="flex flex-col gap-4 lg:sticky lg:top-8 lg:self-start">
-        <ProfileGallery photos={profile.photos} name={getFullName(profile)} isVerified={profile.verification.identityVerified} />
+        <ProfileGallery
+          photos={profile.photos}
+          name={getFullName(profile)}
+          isVerified={profile.verification.identityVerified}
+          privatePhotosAccess={profile.access.privatePhotos}
+        />
         <div>
           <h1 className="font-display text-2xl font-semibold text-ink">
             {getFullName(profile)}, {profile.age}
