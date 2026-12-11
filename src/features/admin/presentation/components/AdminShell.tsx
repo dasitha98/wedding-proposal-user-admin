@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Database,
   Flag,
   Heart,
   History,
@@ -35,13 +36,14 @@ const NAV_ITEMS = [
   { href: '/admin/payments', label: 'Payments', icon: Wallet },
   { href: '/admin/security', label: 'Security', icon: Key },
   { href: '/admin/audit-log', label: 'Audit Log', icon: History },
+  { href: '/admin/database', label: 'Database', icon: Database, superAdminOnly: true },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { user, tokens } = useAuth();
+  const { user, tokens, isSuperAdmin } = useAuth();
   const [revoke] = useRevokeMutation();
 
   const handleSignOut = async () => {
@@ -64,7 +66,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </Link>
 
         <nav className="flex flex-1 flex-col gap-1 px-3">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.filter((item) => !item.superAdminOnly || isSuperAdmin).map((item) => {
             const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
             const Icon = item.icon;
             return (
@@ -105,8 +107,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <div className="flex flex-1 flex-col pl-64">
-        <main className="flex flex-1 flex-col px-6 py-8 lg:px-10">{children}</main>
+      <div className="flex min-w-0 flex-1 flex-col pl-64">
+        <main className="flex min-w-0 flex-1 flex-col px-6 py-8 lg:px-10">{children}</main>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useAppSelector } from '../../../../core/store/hooks';
-import { isAdminUser } from '../../domain/entities/AuthUser';
+import { isAdminUser, isSuperAdminUser } from '../../domain/entities/AuthUser';
 
 export function useAuth() {
   const status = useAppSelector((s) => s.auth.status);
@@ -13,5 +13,6 @@ export function useAuth() {
     isSignedIn: status === 'signedIn',
     isChecking: status === 'checking',
     isAdmin: isAdminUser(user),
+    isSuperAdmin: isSuperAdminUser(user),
   };
 }

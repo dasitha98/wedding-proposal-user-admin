@@ -11,6 +11,10 @@ export function isAdminUser(user: AuthUser | null): boolean {
   return user?.roles.some((role) => role === 'Admin' || role === 'SuperAdmin') ?? false;
 }
 
+export function isSuperAdminUser(user: AuthUser | null): boolean {
+  return user?.roles.includes('SuperAdmin') ?? false;
+}
+
 /// Where a freshly-signed-in (or already-signed-in) user should land: Admin/SuperAdmin
 /// accounts go straight to the admin dashboard, everyone else to the regular app.
 export function getPostSignInPath(user: AuthUser | null): string {
