@@ -7,6 +7,7 @@ import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 
 import { useAppDispatch } from '../../core/store/hooks';
 import { useRevokeMutation } from '../../features/auth/data/api/authApi';
+import { SidebarAds } from '../../features/advertisements/presentation/components/SidebarAds';
 import { useAuthGate } from '../../features/auth/presentation/context/AuthGateContext';
 import { useAuth } from '../../features/auth/presentation/hooks/useAuth';
 import { signedOut } from '../../features/auth/presentation/state/authSlice';
@@ -61,42 +62,46 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="font-display text-lg font-semibold text-ink">Wedding Proposal</span>
         </Link>
 
-        <nav className="flex flex-1 flex-col gap-1 px-3">
-          {NAV_ITEMS.map((item) => {
-            const active = isNavActive(item.href);
-            const Icon = item.icon;
-            return (
+        {/* Scrolls on short screens, so the menu and the ad never push the account area off. */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <nav className="flex shrink-0 flex-col gap-1 px-3">
+            {NAV_ITEMS.map((item) => {
+              const active = isNavActive(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={(e) => handleNavClick(e, item.href)}
+                  className={cn(
+                    'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
+                    active ? 'bg-primary-tint text-primary-dark' : 'text-ink-muted hover:bg-surface-sunken hover:text-ink'
+                  )}
+                >
+                  <Icon size={18} />
+                  {item.label}
+                </Link>
+              );
+            })}
+            {!isGuest && (
               <Link
-                key={item.href}
-                href={item.href}
-                onClick={(e) => handleNavClick(e, item.href)}
+                href="/notifications"
+                onClick={(e) => handleNavClick(e, '/notifications')}
                 className={cn(
                   'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
-                  active ? 'bg-primary-tint text-primary-dark' : 'text-ink-muted hover:bg-surface-sunken hover:text-ink'
+                  isNavActive('/notifications')
+                    ? 'bg-primary-tint text-primary-dark'
+                    : 'text-ink-muted hover:bg-surface-sunken hover:text-ink'
                 )}
               >
-                <Icon size={18} />
-                {item.label}
+                <Bell size={18} />
+                Notifications
+                <UnreadBadge count={unreadCount} className="ml-auto" />
               </Link>
-            );
-          })}
-          {!isGuest && (
-            <Link
-              href="/notifications"
-              onClick={(e) => handleNavClick(e, '/notifications')}
-              className={cn(
-                'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
-                isNavActive('/notifications')
-                  ? 'bg-primary-tint text-primary-dark'
-                  : 'text-ink-muted hover:bg-surface-sunken hover:text-ink'
-              )}
-            >
-              <Bell size={18} />
-              Notifications
-              <UnreadBadge count={unreadCount} className="ml-auto" />
-            </Link>
-          )}
-        </nav>
+            )}
+          </nav>
+          <SidebarAds />
+        </div>
 
         {!isGuest && user && <GoldMembershipButton variant="card" />}
 
