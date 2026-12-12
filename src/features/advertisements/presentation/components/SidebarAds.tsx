@@ -41,11 +41,11 @@ export function SidebarAds() {
         <span aria-hidden className="h-px flex-1 bg-border" />
       </div>
 
-      <div className="relative min-h-0">
+      <div className="relative flex min-h-0 flex-col">
         <div
           ref={listRef}
           onScroll={updateFade}
-          className="ads-scroll flex max-h-[18.5rem] min-h-36 snap-y snap-mandatory flex-col gap-2.5 overflow-y-auto overscroll-contain pr-0.5"
+          className="ads-scroll flex max-h-[18.5rem] min-h-0 snap-y snap-mandatory flex-col gap-2.5 overflow-y-auto overscroll-contain pr-0.5"
         >
           {isLoading ? (
             <>

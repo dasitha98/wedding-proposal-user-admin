@@ -83,7 +83,7 @@ export function AdvertisementDialog({ ad, nextOrder, onClose }: AdvertisementDia
   };
 
   return (
-    <Modal open onClose={onClose} title={ad ? 'Edit advertisement' : 'New advertisement'} className="max-w-3xl">
+    <Modal open onClose={onClose} title={ad ? 'Edit advertisement' : 'New advertisement'} className="max-h-[calc(100dvh-2rem)] max-w-3xl overflow-y-auto">
       <form onSubmit={onSubmit} className="grid gap-6 md:grid-cols-[1fr_15rem]">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">

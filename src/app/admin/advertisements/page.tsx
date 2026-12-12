@@ -67,6 +67,20 @@ export default function AdminAdvertisementsPage() {
     }
   };
 
+  const actions = (ad: AdminAdvertisement) => (
+    <div className="flex items-center gap-1">
+      <Button size="sm" variant="ghost" loading={togglingId === ad.id} onClick={() => toggle(ad)} aria-label={ad.isActive ? 'Pause' : 'Resume'} title={ad.isActive ? 'Pause' : 'Resume'}>
+        {ad.isActive ? <Pause size={15} /> : <Play size={15} />}
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => setEditing(ad)} aria-label="Edit" title="Edit">
+        <Pencil size={15} />
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => setDeleting(ad)} aria-label="Delete" title="Delete" className="hover:bg-danger-tint hover:text-danger">
+        <Trash2 size={15} />
+      </Button>
+    </div>
+  );
+
   const columns: AdminColumn<AdminAdvertisement>[] = [
     {
       header: 'Ad',
@@ -92,22 +106,7 @@ export default function AdminAdvertisementsPage() {
     { header: 'Dates', cell: (ad) => <span className="text-sm text-ink-muted">{describeDates(ad)}</span> },
     { header: 'Order', cell: (ad) => ad.displayOrder },
     { header: 'Status', cell: (ad) => <Badge tone={STATUS[ad.status].tone}>{STATUS[ad.status].label}</Badge> },
-    {
-      header: 'Actions',
-      cell: (ad) => (
-        <div className="flex items-center gap-1">
-          <Button size="sm" variant="ghost" loading={togglingId === ad.id} onClick={() => toggle(ad)} aria-label={ad.isActive ? 'Pause' : 'Resume'} title={ad.isActive ? 'Pause' : 'Resume'}>
-            {ad.isActive ? <Pause size={15} /> : <Play size={15} />}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setEditing(ad)} aria-label="Edit" title="Edit">
-            <Pencil size={15} />
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setDeleting(ad)} aria-label="Delete" title="Delete" className="hover:bg-danger-tint hover:text-danger">
-            <Trash2 size={15} />
-          </Button>
-        </div>
-      ),
-    },
+    { header: 'Actions', cell: actions },
   ];
 
   return (
@@ -126,7 +125,7 @@ export default function AdminAdvertisementsPage() {
 
       {isError ? (
         <ErrorState message={(error as Error).message ?? 'Could not load the advertisements.'} onRetry={refetch} />
-      ) : (
+      ) : isLoading || ads.length === 0 ? (
         <AdminDataTable
           columns={columns}
           rows={ads}
@@ -135,6 +134,39 @@ export default function AdminAdvertisementsPage() {
           emptyTitle="No advertisements yet"
           emptyDescription="Members see a “Your ad here” card until you add one."
         />
+      ) : (
+        <>
+          {/* The table needs a wide screen; below that each ad is a card. */}
+          <div className="hidden xl:block">
+            <AdminDataTable columns={columns} rows={ads} keyFn={(ad) => ad.id} />
+          </div>
+          <ul className="grid gap-4 sm:grid-cols-2 xl:hidden">
+            {ads.map((ad) => (
+              <li key={ad.id} className="flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
+                <div className="relative aspect-[5/3] bg-surface-sunken">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- ad images come from the CDN */}
+                  <img src={resolveMediaUrl(ad.imageUrl)} alt="" className="h-full w-full object-cover" />
+                  <Badge tone={STATUS[ad.status].tone} className="absolute top-3 left-3 shadow-card">
+                    {STATUS[ad.status].label}
+                  </Badge>
+                </div>
+                <div className="flex flex-1 flex-col gap-1 p-4">
+                  <p className="text-xs font-semibold text-primary-dark">{ad.advertiser}</p>
+                  <p className="line-clamp-2 font-medium text-ink">{ad.headline}</p>
+                  <a href={ad.linkUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 self-start text-sm text-ink-muted hover:text-primary-dark hover:underline">
+                    <span className="truncate">{hostOf(ad.linkUrl)}</span> <ExternalLink size={13} className="shrink-0" />
+                  </a>
+                  <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+                    <p className="text-xs text-ink-muted">
+                      {describeDates(ad)} · Order {ad.displayOrder}
+                    </p>
+                    {actions(ad)}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {editing && <AdvertisementDialog ad={editing === 'new' ? null : editing} nextOrder={nextOrder} onClose={() => setEditing(null)} />}
