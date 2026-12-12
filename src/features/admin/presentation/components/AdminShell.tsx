@@ -8,6 +8,7 @@ import {
   Key,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   MessageCircle,
   ShieldCheck,
   UserSquare2,
@@ -36,6 +37,7 @@ const NAV_ITEMS = [
   { href: '/admin/payments', label: 'Payments', icon: Wallet },
   { href: '/admin/security', label: 'Security', icon: Key },
   { href: '/admin/audit-log', label: 'Audit Log', icon: History },
+  { href: '/admin/advertisements', label: 'Advertisements', icon: Megaphone, superAdminOnly: true },
   { href: '/admin/database', label: 'Database', icon: Database, superAdminOnly: true },
 ];
 

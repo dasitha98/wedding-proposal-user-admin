@@ -160,3 +160,22 @@ body {
   background-size: 400% 100%;
   animation: shimmer 1.6s ease-in-out infinite;
 }
+
+/* The left-menu ad list: a slim scrollbar that only shows on hover. */
+.ads-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.ads-scroll:hover {
+  scrollbar-color: var(--border-strong) transparent;
+}
+.ads-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.ads-scroll::-webkit-scrollbar-thumb {
+  border: 0;
+  background: transparent;
+}
+.ads-scroll:hover::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+}

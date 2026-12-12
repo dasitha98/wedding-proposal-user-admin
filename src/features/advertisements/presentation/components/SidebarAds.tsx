@@ -1,133 +1,89 @@
 'use client';
 
-import { ArrowUpRight, Megaphone } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Megaphone } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { Skeleton } from '../../../../shared/components';
 import { cn } from '../../../../shared/utils/cn';
-import { ADVERTISE_CONTACT_HREF, SIDEBAR_ADS } from '../../data/sidebarAds';
-import type { Advertisement } from '../../domain/entities/Advertisement';
+import { useGetAdvertisementsQuery } from '../../data/api/advertisementsApi';
+import { AdCard } from './AdCard';
 
-const ROTATE_MS = 7_000;
+/** Where the "Your ad here" card leads, e.g. 'mailto:…' or 'https://wa.me/…'. Not a link while null. */
+const ADVERTISE_CONTACT_HREF: string | null = null;
 
 /**
- * The advertising space in the left menu. It fills the height its flex parent has spare, within
- * limits, so it suits both short and tall screens.
+ * The ads in the left menu, managed by super admins (Admin → Advertisements). Two cards fit;
+ * more scroll within this list only, with a fade at the bottom while there is more to see.
+ * With fewer than two ads the free space offers itself to advertisers.
  */
 export function SidebarAds() {
+  const { data: ads = [], isLoading } = useGetAdvertisementsQuery(undefined, { pollingInterval: 10 * 60_000 });
+  const listRef = useRef<HTMLDivElement>(null);
+  const [hasMoreBelow, setHasMoreBelow] = useState(false);
+
+  const updateFade = useCallback(() => {
+    const list = listRef.current;
+    if (list) setHasMoreBelow(list.scrollTop + list.clientHeight < list.scrollHeight - 4);
+  }, []);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const observer = new ResizeObserver(updateFade);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [updateFade, ads.length]);
+
   return (
-    <section aria-label="Advertisements" className="flex max-h-80 min-h-48 flex-1 flex-col px-3 pt-5 pb-3">
-      {SIDEBAR_ADS.length > 0 ? <AdCarousel ads={SIDEBAR_ADS} /> : <EmptyAdSlot />}
+    <section aria-label="Sponsored" className="flex min-h-0 flex-col px-3 pt-5 pb-3">
+      <div className="mb-2 flex items-center gap-2 px-1">
+        <span className="text-[10px] font-bold tracking-[0.18em] text-ink-faint uppercase">Sponsored</span>
+        <span aria-hidden className="h-px flex-1 bg-border" />
+      </div>
+
+      <div className="relative min-h-0">
+        <div
+          ref={listRef}
+          onScroll={updateFade}
+          className="ads-scroll flex max-h-[18.5rem] min-h-36 snap-y snap-mandatory flex-col gap-2.5 overflow-y-auto overscroll-contain pr-0.5"
+        >
+          {isLoading ? (
+            <>
+              <Skeleton className="h-36 shrink-0 rounded-2xl" />
+              <Skeleton className="h-36 shrink-0 rounded-2xl" />
+            </>
+          ) : (
+            <>
+              {ads.map((ad) => (
+                <AdCard key={ad.id} ad={ad} />
+              ))}
+              {ads.length < 2 && <AdvertiseHereCard />}
+            </>
+          )}
+        </div>
+        <span
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute inset-x-0 bottom-0 h-10 rounded-b-2xl bg-linear-to-t from-surface to-transparent transition-opacity',
+            hasMoreBelow ? 'opacity-100' : 'opacity-0'
+          )}
+        />
+      </div>
     </section>
   );
 }
 
-function AdCarousel({ ads }: { ads: Advertisement[] }) {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-
-  // Restarts on every change, so a hand-picked ad also gets its full time.
-  useEffect(() => {
-    if (ads.length < 2 || isPaused) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = setTimeout(() => setActiveIndex((activeIndex + 1) % ads.length), ROTATE_MS);
-    return () => clearTimeout(timer);
-  }, [activeIndex, ads.length, isPaused]);
-
-  return (
-    <div
-      className="flex min-h-0 flex-1 flex-col"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      onFocus={() => setIsPaused(true)}
-      onBlur={() => setIsPaused(false)}
-    >
-      <div className="relative min-h-0 flex-1">
-        {ads.map((ad, index) => (
-          <AdCard key={ad.id} ad={ad} isActive={index === activeIndex} />
-        ))}
-      </div>
-
-      {ads.length > 1 && (
-        <div className="flex shrink-0 justify-center pt-1">
-          {ads.map((ad, index) => (
-            <button
-              key={ad.id}
-              type="button"
-              onClick={() => setActiveIndex(index)}
-              aria-label={`Show ad ${index + 1} of ${ads.length}: ${ad.advertiser}`}
-              aria-current={index === activeIndex}
-              className="group/dot px-1 py-2"
-            >
-              <span
-                className={cn(
-                  'block h-1.5 rounded-full transition-all',
-                  index === activeIndex ? 'w-5 bg-primary' : 'w-1.5 bg-border-strong group-hover/dot:bg-primary-dark'
-                )}
-              />
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function AdCard({ ad, isActive }: { ad: Advertisement; isActive: boolean }) {
-  return (
-    <a
-      href={ad.href}
-      target="_blank"
-      rel="sponsored noopener noreferrer"
-      inert={!isActive}
-      className={cn(
-        'group absolute inset-0 flex flex-col justify-end overflow-hidden rounded-2xl bg-linear-to-br from-[#2e2e2e] to-[#0b0b0b] p-3.5 text-white shadow-card transition-[opacity,box-shadow] duration-500 hover:shadow-elevated',
-        isActive ? 'opacity-100' : 'opacity-0'
-      )}
-    >
-      {ad.imageUrl ? (
-        <>
-          {/* eslint-disable-next-line @next/next/no-img-element -- ads may be hosted on any domain */}
-          <img
-            src={ad.imageUrl}
-            alt=""
-            loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-          />
-          <span aria-hidden className="absolute inset-0 bg-linear-to-t from-black/90 via-black/55 to-black/5" />
-        </>
-      ) : (
-        <span aria-hidden className="absolute -top-14 -right-12 h-40 w-40 rounded-full bg-primary/25 blur-2xl" />
-      )}
-
-      <span className="absolute top-2.5 left-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white/90 backdrop-blur-sm">
-        Sponsored
-      </span>
-
-      <span className="relative truncate text-[11px] font-semibold text-primary-light">{ad.advertiser}</span>
-      <span className="relative mt-0.5 line-clamp-2 font-display text-lg leading-tight font-semibold">{ad.headline}</span>
-      {ad.description && <span className="relative mt-1 line-clamp-2 text-xs leading-snug text-white/80">{ad.description}</span>}
-      <span className="relative mt-2.5 inline-flex max-w-full items-center gap-1 self-start rounded-full bg-linear-to-r from-primary-light to-primary px-3 py-1.5 text-xs font-bold text-ink">
-        <span className="truncate">{ad.ctaLabel ?? 'Learn more'}</span>
-        <ArrowUpRight
-          size={14}
-          className="shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-        />
-      </span>
-    </a>
-  );
-}
-
-function EmptyAdSlot() {
+function AdvertiseHereCard() {
   const className =
-    'relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden rounded-2xl border-[1.5px] border-dashed border-primary bg-linear-to-br from-surface to-primary-tint p-4 text-center';
+    'relative flex h-36 shrink-0 snap-start flex-col items-center justify-center overflow-hidden rounded-2xl border-[1.5px] border-dashed border-primary bg-linear-to-br from-surface to-primary-tint p-3 text-center';
   const content = (
     <>
       <span aria-hidden className="offer-shine pointer-events-none absolute inset-y-[-40%] left-0 w-14 rotate-[20deg] bg-primary/15" />
-      <span className="offer-float flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary-light to-primary text-ink shadow-glow">
-        <Megaphone size={20} />
+      <span className="offer-float flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary-light to-primary text-ink shadow-glow">
+        <Megaphone size={18} />
       </span>
-      <span className="relative mt-3 font-display text-lg leading-tight font-semibold text-ink">Your ad here</span>
-      <span className="relative mt-1 text-xs leading-snug text-ink-muted">Promote your wedding business to our members</span>
+      <span className="relative mt-2 font-display text-base leading-tight font-semibold text-ink">Your ad here</span>
+      <span className="relative mt-0.5 text-[11px] leading-snug text-ink-muted">Promote your wedding business to our members</span>
     </>
   );
 

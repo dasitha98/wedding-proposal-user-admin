@@ -1,5 +1,6 @@
 import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 
+import { advertisementsApi } from '../../features/advertisements/data/api/advertisementsApi';
 import { adminApi } from '../../features/admin/data/api/adminApi';
 import { authApi } from '../../features/auth/data/api/authApi';
 import { authReducer } from '../../features/auth/presentation/state/authSlice';
@@ -34,6 +35,7 @@ export function makeStore() {
       [messagesApi.reducerPath]: messagesApi.reducer,
       [notificationsApi.reducerPath]: notificationsApi.reducer,
       [adminApi.reducerPath]: adminApi.reducer,
+      [advertisementsApi.reducerPath]: advertisementsApi.reducer,
       [usersApi.reducerPath]: usersApi.reducer,
       [safetyApi.reducerPath]: safetyApi.reducer,
       [subscriptionApi.reducerPath]: subscriptionApi.reducer,
@@ -46,6 +48,7 @@ export function makeStore() {
         messagesApi.middleware,
         notificationsApi.middleware,
         adminApi.middleware,
+        advertisementsApi.middleware,
         usersApi.middleware,
         safetyApi.middleware,
         subscriptionApi.middleware

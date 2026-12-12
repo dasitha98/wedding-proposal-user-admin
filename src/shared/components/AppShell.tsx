@@ -62,7 +62,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="font-display text-lg font-semibold text-ink">Wedding Proposal</span>
         </Link>
 
-        {/* Scrolls on short screens, so the menu and the ad never push the account area off. */}
+        {/* The ad list scrolls by itself; this only scrolls on very short screens, so the account
+            area is never pushed off. */}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <nav className="flex shrink-0 flex-col gap-1 px-3">
             {NAV_ITEMS.map((item) => {
